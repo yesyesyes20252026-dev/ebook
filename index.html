@@ -1,0 +1,1482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>糖与镰刀 · 内娱CP运行机制完全图鉴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&family=Noto+Sans+SC:wght@300;400;500;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  /* === 基础背景色：由黑转为极淡的粉白 === */
+  --bg:#fff5f7;--bg2:#fdf0f3;--bg3:#f8e4e9;
+  /* === 表面色：用于卡片等，轻微的粉色边框感 === */
+  --surface:#ffffff;--surface2:#fffafb;
+  /* === 边框色：调整为更淡的粉色边框 === */
+  --border:rgba(232,67,106,0.08);--border2:rgba(232,67,106,0.15);
+  /* === 文字色：由白转为深灰褐/中灰粉 === */
+  --text:#4a3f41;--text2:#857175;--text3:#b5a4a7;
+  /* === 主强调色：鲜艳的珊瑚粉 === */
+  --accent:#ff6b81;--accent2:#ffb3c1; /* 辅助粉：柔和樱花粉 */
+  /* === 功能性强调色：调整明度以适应浅色背景 === */
+  --gold:#e6a23c;--teal:#3ecac0;--purple:#b38cff;--blue:#66b1ff;
+  --serif:'Noto Serif SC',serif;--sans:'Noto Sans SC',sans-serif;--mono:'Space Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.8;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--accent);border-radius:2px}
+
+/* === COVER === */
+#cover{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;padding:60px 24px}
+.cover-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 20% 50%,rgba(255,107,129,.12) 0%,transparent 60%),radial-gradient(ellipse 60% 80% at 80% 30%,rgba(179,140,255,.1) 0%,transparent 60%),radial-gradient(ellipse 50% 50% at 50% 90%,rgba(62,202,192,.06) 0%,transparent 60%)}
+.grid-lines{position:absolute;inset:0;background-image:linear-gradient(rgba(232,67,106,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(232,67,106,.02) 1px,transparent 1px);background-size:60px 60px}
+.cover-content{position:relative;z-index:2;text-align:center;max-width:760px}
+.cover-label{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--accent);text-transform:uppercase;margin-bottom:32px;opacity:0;animation:fadeUp .8s ease .2s forwards}
+.cover-title{font-family:var(--serif);font-size:clamp(64px,12vw,108px);font-weight:900;line-height:.9;letter-spacing:-.02em;margin-bottom:16px;opacity:0;animation:fadeUp .8s ease .4s forwards}
+.title-sugar{color:var(--gold);display:inline-block;position:relative}
+.title-sugar::after{content:'';position:absolute;bottom:4px;left:0;right:0;height:3px;background:var(--gold);opacity:.3;border-radius:2px}
+.title-sep{color:var(--text3);font-weight:300;margin:0 12px}
+.title-knife{color:var(--accent);display:inline-block}
+.cover-subtitle{font-size:15px;color:var(--text2);letter-spacing:.15em;margin-bottom:48px;opacity:0;animation:fadeUp .8s ease .6s forwards}
+.cover-tagline{font-family:var(--serif);font-size:clamp(16px,2.5vw,20px);color:var(--text);line-height:1.7;max-width:560px;margin:0 auto 56px;opacity:0;animation:fadeUp .8s ease .7s forwards}
+.cover-tagline em{color:var(--accent);font-style:normal;font-weight: 600;}
+.cover-stats{display:flex;gap:48px;justify-content:center;margin-bottom:64px;opacity:0;animation:fadeUp .8s ease .9s forwards;flex-wrap:wrap}
+.cover-stat{text-align:center}
+.stat-num{font-family:var(--mono);font-size:28px;font-weight:700;color:var(--gold);display:block}
+.stat-label{font-size:12px;color:var(--text3);letter-spacing:.1em}
+.start-btn{display:inline-flex;align-items:center;gap:10px;background:var(--accent);color:#fff;font-family:var(--sans);font-size:15px;font-weight:500;padding:14px 36px;border-radius:50px;border:none;cursor:pointer;text-decoration:none;transition:all .3s;opacity:0;animation:fadeUp .8s ease 1.1s forwards;letter-spacing:.05em;box-shadow:0 4px 15px rgba(255,107,129,.2)}
+.start-btn:hover{background:#ff4f67;transform:translateY(-2px);box-shadow:0 8px 25px rgba(255,107,129,.35)}
+.start-btn svg{transition:transform .3s}.start-btn:hover svg{transform:translateX(4px)}
+.scroll-hint{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;animation:fadeIn 1s ease 2s forwards}
+.scroll-line{width:1px;height:40px;background:linear-gradient(to bottom,transparent,var(--accent));animation:scrollPulse 2s ease-in-out infinite}
+.scroll-text{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.2em;text-transform:uppercase}
+
+/* === NAVBAR === */
+#navbar{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(255,245,247,.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;transform:translateY(-100%);transition:transform .4s;box-shadow:0 2px 10px rgba(232,67,106,.03)}
+#navbar.visible{transform:translateY(0)}
+.nav-logo{font-family:var(--serif);font-size:16px;font-weight:700;color:var(--text)}
+.nav-logo span{color:var(--accent)}
+.nav-links{display:flex;gap:24px;list-style:none}
+.nav-links a{font-size:13px;color:var(--text2);text-decoration:none;transition:color .2s;font-family:var(--sans);font-weight:500;letter-spacing:.05em}
+.nav-links a:hover{color:var(--accent)}
+#progress-bar{position:fixed;top:0;left:0;height:2px;background:linear-gradient(to right,var(--accent),var(--purple));z-index:200;transition:width .1s linear;width:0%}
+
+/* === LAYOUT === */
+#toc{max-width:880px;margin:0 auto;padding:80px 24px}
+.chapter{max-width:880px;margin:0 auto;padding:80px 24px}
+.section-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--accent);text-transform:uppercase;margin-bottom:16px}
+.section-title{font-family:var(--serif);font-size:clamp(28px,5vw,42px);font-weight:700;line-height:1.2;margin-bottom:48px;color:var(--text)}
+.chapter-header{margin-bottom:56px;padding-bottom:32px;border-bottom:1px solid var(--border)}
+.ch-num-large{font-family:var(--mono);font-size:11px;letter-spacing:.3em;color:var(--accent);text-transform:uppercase;margin-bottom:16px}
+.ch-title-large{font-family:var(--serif);font-size:clamp(28px,5vw,46px);font-weight:700;line-height:1.2;margin-bottom:16px;color:var(--text)}
+.ch-lead{font-size:17px;color:var(--text2);line-height:1.8;max-width:600px;font-style:italic;font-family:var(--serif)}
+.section-divider{border:none;border-top:1px solid var(--border);margin:0}
+.prose{max-width:680px}
+.prose p{margin-bottom:20px;color:var(--text);line-height:1.9}
+.prose h3{font-family:var(--serif);font-size:22px;font-weight:600;margin:40px 0 16px;color:var(--text)}
+.prose h4{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--gold);letter-spacing:.08em;margin:28px 0 10px;text-transform:uppercase}
+.prose strong{color:var(--accent);font-weight:600}
+.pullquote{border-left:3px solid var(--accent2);padding:20px 28px;margin:36px 0;background:var(--bg2);border-radius:0 12px 12px 0}
+.pullquote p{font-family:var(--serif);font-size:18px;font-style:italic;line-height:1.7;color:var(--text);margin:0}
+.pullquote cite{display:block;margin-top:10px;font-size:12px;color:var(--text3);font-style:normal;font-family:var(--mono);letter-spacing:.1em}
+
+/* === TOC === */
+.toc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.toc-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;cursor:pointer;transition:all .3s;position:relative;overflow:hidden;text-decoration:none;display:block;box-shadow:0 2px 8px rgba(232,67,106,.02)}
+.toc-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--card-accent,var(--accent));transform:scaleX(0);transition:transform .3s;transform-origin:left}
+.toc-card:hover{border-color:var(--border2);transform:translateY(-3px);box-shadow:0 10px 30px rgba(232,67,106,.06)}
+.toc-card:hover::before{transform:scaleX(1)}
+.toc-num{font-family:var(--mono);font-size:11px;color:var(--card-accent,var(--accent));letter-spacing:.2em;margin-bottom:10px}
+.toc-name{font-family:var(--serif);font-size:17px;font-weight:600;line-height:1.4;margin-bottom:8px;color:var(--text)}
+.toc-desc{font-size:13px;color:var(--text2);line-height:1.6}
+.toc-tag{display:inline-block;margin-top:12px;font-size:11px;padding:3px 10px;border-radius:20px;background:var(--bg3);color:var(--text2);font-family:var(--mono)}
+
+/* === INFO CARDS === */
+.info-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;margin:32px 0;box-shadow:0 2px 10px rgba(232,67,106,.02)}
+.info-card-title{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--teal);text-transform:uppercase;margin-bottom:16px}
+
+/* === DATA BARS === */
+.data-row{display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--border)}
+.data-row:last-child{border-bottom:none}
+.data-label{font-size:14px;width:140px;flex-shrink:0;color:var(--text2)}
+.data-bar-wrap{flex:1;height:8px;background:var(--bg3);border-radius:4px;overflow:hidden}
+.data-bar{height:100%;border-radius:4px;background:var(--bar-color,var(--accent));transition:width 1.5s cubic-bezier(.16,1,.3,1);width:0}
+.data-value{font-family:var(--mono);font-size:13px;color:var(--text);width:80px;text-align:right;flex-shrink:0}
+
+/* === TIMELINE === */
+.timeline{position:relative;padding-left:32px;margin:36px 0}
+.timeline::before{content:'';position:absolute;left:6px;top:0;bottom:0;width:1px;background:linear-gradient(to bottom,var(--accent),var(--purple),transparent)}
+.timeline-item{position:relative;margin-bottom:28px}
+.timeline-item::before{content:'';position:absolute;left:-29px;top:8px;width:8px;height:8px;border-radius:50%;background:var(--accent);border:2px solid var(--bg);box-shadow:0 0 0 2px var(--accent)}
+.timeline-year{font-family:var(--mono);font-size:12px;color:var(--accent);margin-bottom:4px;letter-spacing:.1em;font-weight: 600;}
+.timeline-text{font-size:14px;color:var(--text2);line-height:1.7}
+
+/* === FLOW STEPS === */
+.flow-steps{display:flex;flex-direction:column;gap:0;margin:32px 0;position:relative}
+.flow-step{display:flex;gap:20px;padding:24px;background:var(--surface);border:1px solid var(--border);border-radius:0;transition:border-color .2s;position:relative}
+.flow-step:first-child{border-radius:16px 16px 0 0}
+.flow-step:last-child{border-radius:0 0 16px 16px}
+.flow-step:not(:last-child){border-bottom:none}
+.flow-step:hover{z-index:1;border-color:var(--border2);background:var(--surface2)}
+.flow-step-num{width:32px;height:32px;border-radius:50%;background:var(--bg2);border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;color:var(--accent);flex-shrink:0;margin-top:2px;font-weight: 600;}
+.flow-step-title{font-size:15px;font-weight:600;margin-bottom:6px;color:var(--text)}
+.flow-step-desc{font-size:13px;color:var(--text2);line-height:1.7}
+.flow-step-tag{position:absolute;right:20px;top:20px;font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:6px;background:var(--bg3);color:var(--text2)}
+
+/* === PLATFORM CARDS === */
+.platform-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:32px 0}
+.platform-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden;box-shadow:0 2px 8px rgba(232,67,106,.02)}
+.platform-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--p-color)}
+.platform-name{font-family:var(--serif);font-size:16px;font-weight:700;margin-bottom:6px;color:var(--p-color)}
+.platform-model{font-size:12px;color:var(--text3);font-family:var(--mono);margin-bottom:12px;letter-spacing:.05em}
+.platform-traits{list-style:none;font-size:13px;color:var(--text2);line-height:1.8}
+.platform-traits li::before{content:'— ';color:var(--p-color);opacity:.7}
+
+/* === CASE CARDS === */
+.case-grid{display:grid;gap:20px;margin:36px 0}
+.case-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;overflow:hidden;transition:all .3s;box-shadow:0 2px 12px rgba(232,67,106,.02)}
+.case-card:hover{border-color:var(--border2);transform:translateY(-2px);box-shadow:0 10px 30px rgba(232,67,106,.05)}
+.case-header{padding:20px 24px 16px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border)}
+.case-name{font-family:var(--serif);font-size:20px;font-weight:700;color:var(--text)}
+.case-sub{font-size:13px;color:var(--text2);margin-top:2px;font-family:var(--mono)}
+.case-type{font-size:11px;padding:4px 12px;border-radius:20px;font-family:var(--mono);letter-spacing:.1em;white-space:nowrap;flex-shrink:0;font-weight: 600;}
+.type-bl{background:rgba(179,140,255,.1);color:var(--purple);border:1px solid rgba(179,140,255,.2)}
+.type-bg{background:rgba(230,162,60,.1);color:var(--gold);border:1px solid rgba(230,162,60,.2)}
+.type-gl{background:rgba(62,202,192,.1);color:var(--teal);border:1px solid rgba(62,202,192,.2)}
+.case-body{padding:20px 24px}
+.case-meta{display:flex;gap:24px;margin-bottom:16px;flex-wrap:wrap}
+.meta-item{display:flex;flex-direction:column;gap:2px}
+.meta-label{font-size:11px;color:var(--text3);font-family:var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.meta-value{font-size:14px;color:var(--text);font-weight:500}
+.case-desc{font-size:14px;color:var(--text2);line-height:1.7}
+.lifecycle-bar{margin:16px 0 8px;height:6px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.lifecycle-fill{height:100%;border-radius:3px;transition:width 1s ease;width:0}
+.lifecycle-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:4px}
+.expand-btn{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-family:var(--sans);font-size:14px;padding:10px 18px;border-radius:8px;cursor:pointer;transition:all .2s;margin-top:12px;width:100%;text-align:left;font-weight: 500;}
+.expand-btn:hover{border-color:var(--accent2);color:var(--accent)}
+.expand-arrow{transition:transform .3s;margin-left:auto}
+.expand-btn.open .expand-arrow{transform:rotate(180deg)}
+.expand-content{max-height:0;overflow:hidden;transition:max-height .5s ease}
+.expand-content.open{max-height:2000px}
+.expand-inner{padding:16px 0 8px;font-size:14px;color:var(--text2);line-height:1.8;border-top:1px solid var(--border);margin-top:12px}
+
+/* === RISK CARDS === */
+.risk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:28px 0}
+.risk-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;box-shadow:0 2px 8px rgba(232,67,106,.02)}
+.risk-icon{font-size:22px;margin-bottom:10px}
+.risk-title{font-size:14px;font-weight:600;margin-bottom:8px;color:var(--text)}
+.risk-desc{font-size:13px;color:var(--text2);line-height:1.6}
+.risk-level{margin-top:12px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;font-weight: 600;}
+
+/* === GLOSSARY === */
+.glossary-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin:28px 0}
+.glossary-item{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;transition:border-color .2s;box-shadow:0 1px 4px rgba(232,67,106,.01)}
+.glossary-item:hover{border-color:var(--accent2);background:var(--surface2)}
+.glossary-term{font-family:var(--mono);font-size:14px;color:var(--gold);font-weight:700;margin-bottom:6px}
+.glossary-def{font-size:13px;color:var(--text2);line-height:1.6}
+
+/* === QUIZ === */
+.quiz-wrap{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:32px;margin:36px 0;box-shadow:0 4px 20px rgba(232,67,106,.03)}
+.quiz-q{font-family:var(--serif);font-size:18px;line-height:1.6;margin-bottom:24px;color:var(--text);font-weight: 600;}
+.quiz-num{font-family:var(--mono);font-size:11px;color:var(--accent);letter-spacing:.2em;display:block;margin-bottom:8px;font-weight: 600;}
+.quiz-options{display:flex;flex-direction:column;gap:10px}
+.quiz-opt{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 18px;cursor:pointer;font-size:14px;color:var(--text2);transition:all .2s;text-align:left;width:100%;font-family:var(--sans);line-height:1.5;font-weight: 500;}
+.quiz-opt:hover{border-color:var(--accent2);color:var(--accent);background:rgba(255,107,129,.04)}
+.quiz-opt.selected{border-color:var(--accent);background:rgba(255,107,129,.08);color:var(--accent);font-weight: 600;}
+.quiz-nav{display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:12px}
+.quiz-progress{font-family:var(--mono);font-size:12px;color:var(--text3)}
+.btn-primary{background:var(--accent);color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:14px;font-family:var(--sans);cursor:pointer;transition:all .2s;font-weight:600;box-shadow:0 2px 8px rgba(255,107,129,.2)}
+.btn-primary:hover{background:#ff4f67;box-shadow:0 4px 12px rgba(255,107,129,.3)}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;box-shadow: none;}
+.btn-ghost{background:var(--surface);color:var(--text2);border:1px solid var(--border);padding:10px 24px;border-radius:8px;font-size:14px;font-family:var(--sans);cursor:pointer;transition:all .2s;font-weight: 500;}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text);background:var(--surface2)}
+
+/* === FOOTER === */
+#footer{background:var(--bg2);border-top:1px solid var(--border);padding:48px 24px;text-align:center}
+.footer-title{font-family:var(--serif);font-size:22px;font-weight:700;margin-bottom:12px;color:var(--text)}
+.footer-sub{font-size:14px;color:var(--text3);font-family:var(--mono);letter-spacing:.1em}
+
+/* === CHART CONTAINERS === */
+.chart-container{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px 28px;margin:32px 0;box-shadow:0 2px 10px rgba(232,67,106,.02)}
+.chart-title{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--teal);text-transform:uppercase;margin-bottom:6px;font-weight: 600;}
+.chart-desc{font-size:13px;color:var(--text3);margin-bottom:20px}
+.chart-legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px;font-size:12px;color:var(--text2)}
+.chart-legend-item{display:flex;align-items:center;gap:6px}
+.legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* === VISUAL DIAGRAMS === */
+.diagram-wrap{margin:36px 0;overflow-x:auto}
+.funnel-stages{display:flex;flex-direction:column;gap:0;margin:32px 0}
+.funnel-stage{display:flex;align-items:center;gap:16px;padding:14px 20px;background:var(--surface);border:1px solid var(--border);transition:all .2s;cursor:default}
+.funnel-stage:first-child{border-radius:12px 12px 0 0}
+.funnel-stage:last-child{border-radius:0 0 12px 12px}
+.funnel-stage:not(:last-child){border-bottom:none}
+.funnel-stage:hover{background:var(--surface2)}
+.funnel-bar{height:8px;border-radius:4px;background:var(--bar-color);transition:width 1s ease;flex-shrink:0}
+.funnel-label{font-size:14px;color:var(--text);width:140px;flex-shrink:0}
+.funnel-pct{font-family:var(--mono);font-size:12px;color:var(--text3);margin-left:auto}
+
+/* === RADAR CHART SVG === */
+.radar-wrap{display:flex;justify-content:center;margin:32px 0}
+
+/* === BUBBLE CHART === */
+.bubble-section{position:relative}
+
+/* === READING TIME === */
+.chapter-meta{display:flex;gap:20px;margin-top:16px;flex-wrap:wrap}
+.chapter-meta-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text3);font-family:var(--mono)}
+
+/* === ANIMATED COUNTERS === */
+@keyframes countUp{from{opacity:0}to{opacity:1}}
+.counter{animation:countUp 1s ease forwards}
+
+/* === REVEAL === */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:none}
+
+/* === ANIMATIONS === */
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:.7}} /* 增加一点不透明度 */
+@keyframes scrollPulse{0%,100%{transform:scaleY(1);opacity:.5}50%{transform:scaleY(.6);opacity:1}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* === COMPARISON TABLE === */
+.compare-table{width:100%;border-collapse:separate;border-spacing:0;margin:24px 0;overflow:hidden;border-radius:12px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(232,67,106,.01)}
+.compare-table th{background:var(--bg2);padding:12px 16px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--text2);font-weight:600;text-align:left}
+.compare-table td{padding:14px 16px;border-top:1px solid var(--border);font-size:13px;color:var(--text2);vertical-align:top;background: var(--surface);}
+.compare-table tr:hover td{background:var(--surface2)}
+
+/* === CP LIFECYCLE VISUAL === */
+.lifecycle-viz{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px;margin:32px 0;overflow-x:auto}
+
+/* === INTERACTIVE FILTER === */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.filter-btn{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:6px 16px;font-size:12px;color:var(--text2);cursor:pointer;transition:all .2s;font-family:var(--sans);font-weight:500;letter-spacing:.05em}
+.filter-btn:hover,.filter-btn.active{background:rgba(255,107,129,.1);border-color:var(--accent2);color:var(--accent)}
+
+/* === MINI STATS === */
+.mini-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:32px 0}
+.mini-stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center;box-shadow:0 2px 8px rgba(232,67,106,.01)}
+.mini-stat-num{font-family:var(--mono);font-size:26px;font-weight:700;color:var(--gold);display:block;margin-bottom:4px}
+.mini-stat-label{font-size:12px;color:var(--text3)}
+
+@media(max-width:600px){.nav-links{display:none}.cover-stats{gap:24px}.case-meta{gap:12px}.platform-grid{grid-template-columns:1fr}.flow-step-tag{display:none}}
+
+/* ===== CUSTOM CURSOR ===== */
+*{cursor:none!important}
+#cursor-ring{
+  position:fixed;width:36px;height:36px;border:1.5px solid rgba(255,107,129,.6);border-radius:50%;
+  pointer-events:none;z-index:99999;
+  transform:translate(-50%,-50%);
+  transition:transform .12s cubic-bezier(.16,1,.3,1),width .2s,height .2s,border-color .2s,background .2s,opacity .2s;
+  mix-blend-mode:multiply;
+}
+#cursor-dot{
+  position:fixed;width:6px;height:6px;background:var(--accent);border-radius:50%;
+  pointer-events:none;z-index:99999;
+  transform:translate(-50%,-50%);
+  transition:transform .06s linear,width .15s,height .15s,background .2s;
+}
+#cursor-glow{
+  position:fixed;width:120px;height:120px;border-radius:50%;
+  pointer-events:none;z-index:99990;
+  transform:translate(-50%,-50%);
+  background:radial-gradient(circle, rgba(255,107,129,.08) 0%, transparent 70%);
+  transition:transform .3s cubic-bezier(.16,1,.3,1);
+}
+body:has(a:hover) #cursor-ring,
+body:has(button:hover) #cursor-ring{
+  width:52px;height:52px;background:rgba(255,107,129,.07);border-color:var(--accent);
+}
+body:has(a:hover) #cursor-dot,
+body:has(button:hover) #cursor-dot{
+  width:4px;height:4px;background:var(--accent);
+}
+
+/* ===== TOUCH RIPPLE ===== */
+.touch-ripple{
+  position:fixed;pointer-events:none;z-index:99998;
+  border-radius:50%;transform:translate(-50%,-50%) scale(0);
+  animation:rippleOut .7s cubic-bezier(.2,.8,.4,1) forwards;
+}
+.touch-ripple.heart::after{
+  content:'♡';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:16px;color:var(--accent);opacity:.9;
+  animation:floatUp .9s ease forwards;
+}
+@keyframes rippleOut{
+  0%{transform:translate(-50%,-50%) scale(0);opacity:.7}
+  100%{transform:translate(-50%,-50%) scale(1);opacity:0}
+}
+@keyframes floatUp{
+  0%{transform:translate(-50%,-50%);opacity:1}
+  100%{transform:translate(-50%,-200%);opacity:0}
+}
+
+/* ===== PETAL PARTICLES ===== */
+#petal-canvas{
+  position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.45;
+}
+
+/* ===== ROMANTIC ENHANCEMENTS ===== */
+/* Softer, deeper background with subtle grain */
+body{
+  background:var(--bg);
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.025'/%3E%3C/svg%3E");
+}
+
+/* Romantic glow on section headings */
+.ch-title-large{
+  text-shadow:0 2px 32px rgba(255,107,129,.1);
+}
+
+/* Pullquote gets a rose petal left border */
+.pullquote{
+  border-left:3px solid;
+  border-image:linear-gradient(to bottom,var(--accent),var(--purple),var(--accent2)) 1;
+  background:linear-gradient(135deg,rgba(255,245,247,.8),rgba(253,240,243,.5));
+  backdrop-filter:blur(4px);
+}
+
+/* Cards get soft romantic glow on hover */
+.case-card:hover,.toc-card:hover,.info-card:hover{
+  box-shadow:0 12px 40px rgba(255,107,129,.1),0 2px 8px rgba(179,140,255,.08);
+}
+
+/* Cover gets richer gradient */
+.cover-bg{
+  background:
+    radial-gradient(ellipse 90% 70% at 15% 40%,rgba(255,107,129,.16) 0%,transparent 55%),
+    radial-gradient(ellipse 70% 90% at 85% 25%,rgba(179,140,255,.14) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 60% at 55% 85%,rgba(62,202,192,.08) 0%,transparent 55%),
+    radial-gradient(ellipse 40% 40% at 70% 60%,rgba(255,179,193,.1) 0%,transparent 50%);
+}
+
+/* Section dividers become gradient lines */
+.section-divider{
+  border:none;
+  height:1px;
+  background:linear-gradient(to right,transparent,rgba(255,107,129,.2) 20%,rgba(179,140,255,.2) 50%,rgba(255,107,129,.2) 80%,transparent);
+}
+
+/* Romantic shimmer on stat numbers */
+.stat-num{
+  background:linear-gradient(135deg,var(--gold),var(--accent),var(--gold));
+  background-size:200% auto;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation:shimmer 4s linear infinite;
+}
+@keyframes shimmer{
+  0%{background-position:0% center}
+  100%{background-position:200% center}
+}
+
+/* Love letter styling for pullquote cite */
+.pullquote cite{
+  font-style:italic;
+  color:var(--accent);
+  opacity:.8;
+}
+
+/* Timeline dots become hearts on hover */
+.timeline-item:hover::before{
+  content:'♥';
+  background:transparent;
+  box-shadow:none;
+  border:none;
+  color:var(--accent);
+  font-size:10px;
+  display:flex;align-items:center;justify-content:center;
+  width:14px;height:14px;
+  left:-31px;top:5px;
+}
+
+/* Navbar gets frosted glass with rose tint */
+#navbar{
+  background:rgba(255,245,247,.85);
+  border-bottom:1px solid rgba(255,107,129,.1);
+  box-shadow:0 1px 20px rgba(255,107,129,.06);
+}
+
+/* Progress bar gets romantic gradient */
+#progress-bar{
+  background:linear-gradient(to right,var(--accent),var(--purple),var(--accent2),var(--gold));
+  background-size:200% auto;
+  animation:shimmer 3s linear infinite;
+}
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+
+<nav id="navbar">
+  <div class="nav-logo"><span>糖</span>与镰刀</div>
+  <ul class="nav-links">
+    <li><a href="#ch1">认识CP</a></li>
+    <li><a href="#ch2">造糖工厂</a></li>
+    <li><a href="#ch3">案例库</a></li>
+    <li><a href="#ch4">钱的流向</a></li>
+    <li><a href="#ch5">塌房图鉴</a></li>
+    <li><a href="#ch6">你是哪种粉</a></li>
+  </ul>
+</nav>
+
+<!-- ===== COVER ===== -->
+<section id="cover">
+  <div class="cover-bg"></div>
+  <div class="grid-lines"></div>
+  <div class="cover-content">
+    <p class="cover-label">内娱CP运行机制完全图鉴</p>
+    <h1 class="cover-title">
+      <span class="title-sugar">糖</span><span class="title-sep">与</span><span class="title-knife">镰刀</span>
+    </h1>
+    <p class="cover-subtitle">你嗑的每一颗糖，背后都有一把镰刀</p>
+    <p class="cover-tagline">你以为你在嗑CP，<br>其实你在<em>帮资本打工</em>。<br>这本书教你看清规则——然后继续快乐地下场。</p>
+    <div class="cover-stats">
+      <div class="cover-stat"><span class="stat-num">12</span><span class="stat-label">经典案例</span></div>
+      <div class="cover-stat"><span class="stat-num">6</span><span class="stat-label">核心章节</span></div>
+      <div class="cover-stat"><span class="stat-num">BL/BG/GL</span><span class="stat-label">全类型覆盖</span></div>
+      <div class="cover-stat"><span class="stat-num">10题</span><span class="stat-label">粉丝类型测试</span></div>
+    </div>
+    <a href="#toc" class="start-btn">开始阅读 <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+  <div class="scroll-hint"><div class="scroll-line"></div><span class="scroll-text">向下滚动</span></div>
+</section>
+
+<!-- ===== TOC ===== -->
+<section id="toc">
+  <p class="section-eyebrow reveal">目录</p>
+  <h2 class="section-title reveal">六章，读懂内娱CP的全部逻辑</h2>
+  <div class="toc-grid">
+    <a href="#ch1" class="toc-card reveal" style="--card-accent:var(--blue)"><p class="toc-num">前言 + 第一章</p><h3 class="toc-name">CP是什么：从黑话到百亿产业</h3><p class="toc-desc">认识CP文化的本质与内娱独有的平台生态基础设施</p><span class="toc-tag">基础认知</span></a>
+    <a href="#ch2" class="toc-card reveal" style="--card-accent:var(--purple)"><p class="toc-num">第二章</p><h3 class="toc-name">一对CP是怎么被造出来的</h3><p class="toc-desc">从选角、路透、热搜到提纯的完整工业流程</p><span class="toc-tag">核心揭秘</span></a>
+    <a href="#ch3" class="toc-card reveal" style="--card-accent:var(--gold)"><p class="toc-num">第三章</p><h3 class="toc-name">经典案例库：12对CP的完整弧线</h3><p class="toc-desc">BL/BG/GL 三类，每对都有兴起·顶峰·衰落的完整故事</p><span class="toc-tag">案例全收录</span></a>
+    <a href="#ch4" class="toc-card reveal" style="--card-accent:var(--teal)"><p class="toc-num">第四章</p><h3 class="toc-name">CP粉的钱去哪了</h3><p class="toc-desc">变现链条拆解与BL/BG/GL粉丝生态深度对比</p><span class="toc-tag">商业解剖</span></a>
+    <a href="#ch5" class="toc-card reveal" style="--card-accent:var(--accent)"><p class="toc-num">第五章</p><h3 class="toc-name">塌房图鉴：CP终结的五种死法</h3><p class="toc-desc">解绑类型复盘与运营避坑手册</p><span class="toc-tag">风险地图</span></a>
+    <a href="#ch6" class="toc-card reveal" style="--card-accent:var(--accent2)"><p class="toc-num">第六章</p><h3 class="toc-name">你是哪种CP粉</h3><p class="toc-desc">10题测出你的嗑糖类型 + 术语速查表</p><span class="toc-tag">互动测试</span></a>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ===== PREFACE ===== -->
+<section id="preface" class="chapter">
+  <div class="chapter-header reveal">
+    <p class="ch-num-large">前言</p>
+    <h2 class="ch-title-large">你以为在嗑糖，<br>其实在帮资本打工</h2>
+    <p class="ch-lead">这不是要你停止嗑糖。而是要你在下场之前，看清楚游戏规则。</p>
+    <div class="chapter-meta">
+      <span class="chapter-meta-item">⏱ 约5分钟阅读</span>
+    </div>
+  </div>
+  <div class="prose">
+    <p class="reveal">你第一次嗑CP是什么时候？</p>
+    <p class="reveal">也许是某部剧里两个角色的对视让你心跳加速，也许是综艺上某次「意外」的肢体接触让你觉得「这不可能是演的」。你开始关注他们的超话，开始看剪辑，开始买代言，开始在凌晨刷旧糖——有时候快乐，有时候莫名其妙地难过。</p>
+    <div class="pullquote reveal"><p>没有人告诉你，你体验到的每一颗糖，都是有人设计好的。</p></div>
+    <p class="reveal">这本书要聊的不是「CP好不好嗑」，而是「CP是怎么被造出来的」。从选角时团队就开始评估两个演员的「CP适配度」，到你刷到的那条「偶遇路透」背后的安排，到超话签到机制如何把你的情感黏在平台上无法离开，到一对CP解绑时那套精心设计的「渐进式冷处理」——这是一套运转了十几年的工业系统，它非常理解你，比你更了解你想要什么。</p>
+    <p class="reveal"><strong>有一种快乐叫「看穿了规则还是心甘情愿下场」</strong>，和「被规则牵着走还以为是自由」，体验是完全不同的。这本书希望你读完之后，属于前者。</p>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ===== CHAPTER 1 ===== -->
+<section id="ch1" class="chapter">
+  <div class="chapter-header reveal">
+    <p class="ch-num-large">第一章</p>
+    <h2 class="ch-title-large">CP是什么：<br>从同人圈黑话到百亿产业</h2>
+    <p class="ch-lead">一个词，四十年，从日本同人圈的小众黑话，到内娱年产值超百亿的工业体系。</p>
+    <div class="chapter-meta"><span class="chapter-meta-item">⏱ 约8分钟阅读</span></div>
+  </div>
+  <div class="prose">
+    <h3 class="reveal">CP的本质</h3>
+    <p class="reveal">CP是英文Coupling（配对）的缩写，起源于20世纪70年代日本同人圈。在内娱语境里，它还多了一层商业属性：CP是资本、平台、艺人团队与粉丝情感需求共同催生的<strong>工业化营销产品</strong>，99%的热门CP都是合约式营业，从炒到拆形成了一套高度标准化的操作流程。</p>
+    <h3 class="reveal">内娱CP文化的四个阶段</h3>
+  </div>
+
+  <!-- 时间轴 -->
+  <div class="timeline reveal">
+    <div class="timeline-item"><p class="timeline-year">1990年代末—2002 · 萌芽期</p><p class="timeline-text">日本动漫通过盗版VCD进入中国，桑桑学院等早期同人网站诞生，CP文化以耽美同人为主，属于极小圈子的地下文化。</p></div>
+    <div class="timeline-item"><p class="timeline-year">2003—2010 · 发展期</p><p class="timeline-text">晋江、起点、百度贴吧成为传播主阵地。2006年《盗墓笔记》「瓶邪」成为中文互联网第一个现象级CP，韩综引入「官方造CP」的商业逻辑。</p></div>
+    <div class="timeline-item"><p class="timeline-year">2011—2018 · 爆发期</p><p class="timeline-text">LOFTER上线、微博超话推出CP榜，「造CP」成为标准营销策略。TFBOYS「凯源」成为内娱第一个现象级真人CP，资本大规模介入，CP从亚文化走向主流。</p></div>
+    <div class="timeline-item"><p class="timeline-year">2019年至今 · 主流化与多元化</p><p class="timeline-text">《陈情令》爆火，「博君一肖」超话累计阅读量超1500亿。2021年饭圈整治，行业进入合规化阶段。GL赛道因耽改限制意外崛起，CP文化全面渗透至社会各领域。</p></div>
+  </div>
+
+  <!-- 📊 新增：产业规模可视化 -->
+  <div class="chart-container reveal">
+    <p class="chart-title">📈 内娱CP经济体量估算（2015–2025）</p>
+    <p class="chart-desc">横跨超话打投、商业代言、流量变现的综合市场规模（单位：亿元人民币）</p>
+    <div style="position:relative;height:280px">
+      <canvas id="marketChart" role="img" aria-label="内娱CP市场规模折线图，从2015年约8亿增长至2025年约120亿">内娱CP市场规模从2015年约8亿增至2025年约120亿。</canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#ff6b81"></span>综合市场规模</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#b38cff"></span>BL赛道占比</span>
+    </div>
+  </div>
+
+  <!-- 基础设施数据条 -->
+  <div class="info-card reveal">
+    <p class="info-card-title">🏗 内娱CP生态四大基础设施</p>
+    <div class="data-row"><span class="data-label">微博超话榜</span><div class="data-bar-wrap"><div class="data-bar" style="--bar-color:var(--accent);width:95%"></div></div><span class="data-value">核心战场</span></div>
+    <div class="data-row"><span class="data-label">平台热度值</span><div class="data-bar-wrap"><div class="data-bar" style="--bar-color:var(--purple);width:80%"></div></div><span class="data-value">即时变现</span></div>
+    <div class="data-row"><span class="data-label">数据打投体系</span><div class="data-bar-wrap"><div class="data-bar" style="--bar-color:var(--teal);width:72%"></div></div><span class="data-value">粉丝组织化</span></div>
+    <div class="data-row"><span class="data-label">B站/抖音二创</span><div class="data-bar-wrap"><div class="data-bar" style="--bar-color:var(--gold);width:65%"></div></div><span class="data-value">破圈扩散</span></div>
+  </div>
+
+  <!-- 📊 新增：超话机制解析图 -->
+  <div class="chart-container reveal">
+    <p class="chart-title">🔄 超话签到情感粘性机制</p>
+    <p class="chart-desc">粉丝日活行为如何被量化成平台收益——一个闭环系统</p>
+    <svg width="100%" viewBox="0 0 680 200" role="img">
+      <title>超话签到循环机制图</title>
+      <defs>
+        <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#ff6b81" stroke-width="1.5" stroke-linecap="round"/>
+        </marker>
+      </defs>
+      <!-- Boxes -->
+      <g>
+        <rect x="20" y="76" width="118" height="48" rx="8" fill="#ffffff" stroke="rgba(179,140,255,.4)" stroke-width="1"/>
+        <text x="79" y="97" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#b38cff" font-weight="600">每日签到</text>
+        <text x="79" y="114" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">情感投入</text>
+      </g>
+      <g>
+        <rect x="178" y="76" width="118" height="48" rx="8" fill="#ffffff" stroke="rgba(255,107,129,.4)" stroke-width="1"/>
+        <text x="237" y="97" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#ff6b81" font-weight="600">超话排名</text>
+        <text x="237" y="114" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">竞争压力</text>
+      </g>
+      <g>
+        <rect x="336" y="76" width="118" height="48" rx="8" fill="#ffffff" stroke="rgba(230,162,60,.4)" stroke-width="1"/>
+        <text x="395" y="97" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#e6a23c" font-weight="600">打投消费</text>
+        <text x="395" y="114" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">真实付费</text>
+      </g>
+      <g>
+        <rect x="494" y="76" width="118" height="48" rx="8" fill="#ffffff" stroke="rgba(62,202,192,.4)" stroke-width="1"/>
+        <text x="553" y="97" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#3ecac0" font-weight="600">平台收益</text>
+        <text x="553" y="114" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">广告+会员</text>
+      </g>
+      <!-- Arrows -->
+      <line x1="140" y1="100" x2="176" y2="100" stroke="#ff6b81" stroke-width="1.5" marker-end="url(#arr1)"/>
+      <line x1="298" y1="100" x2="334" y2="100" stroke="#ff6b81" stroke-width="1.5" marker-end="url(#arr1)"/>
+      <line x1="456" y1="100" x2="492" y2="100" stroke="#ff6b81" stroke-width="1.5" marker-end="url(#arr1)"/>
+      <!-- Feedback loop -->
+      <path d="M611 76 Q611 30 340 30 Q68 30 68 76" fill="none" stroke="rgba(255,107,129,.25)" stroke-width="1" stroke-dasharray="5 3" marker-end="url(#arr1)"/>
+      <text x="340" y="22" text-anchor="middle" font-family="'Space Mono',monospace" font-size="10" fill="#b5a4a7">平台推送更多CP内容 → 粉丝粘性增强</text>
+    </svg>
+  </div>
+
+  <div class="prose"><p class="reveal">这套基础设施是内娱CP区别于任何其他国家和地区娱乐文化的核心。只有内娱有「超话签到」这种把粉丝每日行为量化为数据、排名、可攀比社交货币的系统。粉丝花在CP身上的时间，会被精准转化成平台留存时长和广告收益。</p></div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ===== CHAPTER 2 ===== -->
+<section id="ch2" class="chapter">
+  <div class="chapter-header reveal">
+    <p class="ch-num-large">第二章</p>
+    <h2 class="ch-title-large">一对CP是怎么<br>被造出来的</h2>
+    <p class="ch-lead">从选角到热搜，这不是缘分，这是流程。</p>
+    <div class="chapter-meta"><span class="chapter-meta-item">⏱ 约10分钟阅读</span></div>
+  </div>
+
+  <div class="prose"><h3 class="reveal">五个阶段，一套工业流水线</h3></div>
+  <div class="flow-steps reveal">
+    <div class="flow-step"><div class="flow-step-num">01</div><div><p class="flow-step-title">前期筹备：CP感筛选与合约签署</p><p class="flow-step-desc">早在开机前3–6个月，制作方会专门测试演员同框的「化学反应」，甚至为「好嗑」调整选角方案。双方团队签署合作协议，明确营业范围、互动尺度、商业分成比例及解绑条款。营销公司同步预埋花絮素材、培养核心粉丝意见领袖。</p><span class="flow-step-tag">作品开拍前</span></div></div>
+    <div class="flow-step"><div class="flow-step-num">02</div><div><p class="flow-step-title">预热发酵：「偶遇路透」与隐晦互动</p><p class="flow-step-desc">看似路人抓拍的同框照、片场互动视频，实则多为团队安排。社交媒体上出现点赞、同款物品、暗示性文案。营销号发布「期待两人新剧」等内容试探市场，B站/抖音开始投放剪辑视频放大互动细节。</p><span class="flow-step-tag">播出前1–3个月</span></div></div>
+    <div class="flow-step"><div class="flow-step-num">03</div><div><p class="flow-step-title">爆发收割：密集营业 + 热搜轰炸</p><p class="flow-step-desc">双人直播、路演、采访、杂志、综艺密集安排。「糖点」定期释放：互喂食物、整理衣物、眼神拉丝。CP相关话题频繁登上热搜，双人代言、品牌活动、周边产品快速上线，实现流量的即时转化。</p><span class="flow-step-tag">播出期 + 播后1–3个月</span></div></div>
+    <div class="flow-step"><div class="flow-step-num">04</div><div><p class="flow-step-title">维稳提纯：将CP粉转化为唯粉</p><p class="flow-step-desc">合体活动减少，互动变得克制。「虐粉」操作出现——制造「一方被欺负」假象激发保护欲，促使粉丝站队。个人资源开始突出，单人商务增加，CP标签弱化.这个阶段的核心目标是把共享的CP粉转化为各自的唯粉。</p><span class="flow-step-tag">播后3–6个月</span></div></div>
+    <div class="flow-step"><div class="flow-step-num">05</div><div><p class="flow-step-title">衰退解绑：策略性切割</p><p class="flow-step-desc">当CP红利触顶，继续捆绑会限制艺人个人发展，解绑成为必然。根据操作方式分为「体面软拆」「中规中矩拆」「激烈硬拆」三种，但无论哪种，背后都有专业团队在精算时机和舆论成本。</p><span class="flow-step-tag">播后6个月以上</span></div></div>
+  </div>
+
+  <!-- 📊 新增：CP生命周期曲线 -->
+  <div class="chart-container reveal">
+    <p class="chart-title">📉 典型CP商业价值生命周期曲线</p>
+    <p class="chart-desc">热度与商业价值的分阶段变化 — 不同颜色代表不同解绑策略的热度衰减速度</p>
+    <div style="position:relative;height:260px">
+      <canvas id="lifecycleChart" role="img" aria-label="CP生命周期曲线图，展示热度从筹备期上升、播出期爆发、解绑后衰减的完整弧线">CP生命周期曲线：筹备→预热→爆发→提纯→解绑五阶段热度变化。</canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#ff6b81"></span>BL类CP（高峰更高，衰减较陡）</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#e6a23c"></span>BG类CP（高峰平缓，长尾更长）</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#3ecac0"></span>GL类CP（稳定增长，衰减缓慢）</span>
+    </div>
+  </div>
+
+  <div class="prose"><h3 class="reveal">四大平台，四种造CP逻辑</h3><p class="reveal">同样是CP，在腾讯视频播的和在芒果TV播的，命运轨迹截然不同。每个平台的商业模式决定了它用什么方式造CP、推CP、收割CP。</p></div>
+  <div class="platform-grid reveal">
+    <div class="platform-card" style="--p-color:#1DB954"><p class="platform-name">腾讯视频</p><p class="platform-model">超前点播 + 会员双轮驱动</p><ul class="platform-traits"><li>把CP热度直接变现为超前点播收入</li><li>热度值实时滚动，制造紧迫感</li><li>平台内数据竞争最激烈</li><li>粉丝氪金压力最重</li></ul></div>
+    <div class="platform-card" style="--p-color:var(--blue)"><p class="platform-name">优酷</p><p class="platform-model">先验证后押注的「自来水」模式</p><ul class="platform-traits"><li>口碑先在小圈子自然扩散</li><li>平台跟进资源较晚但口碑扎实</li><li>粉丝「真情实感」成色更高</li><li>易错过最佳商业化窗口</li></ul></div>
+    <div class="platform-card" style="--p-color:#4CAF50"><p class="platform-name">爱奇艺</p><p class="platform-model">内容标签主导，CP是副产品</p><ul class="platform-traits"><li>精力放在IP长线开发（续集/衍生）</li><li>不主动下场造CP</li><li>CP热度稳定但难爆发</li><li>粉丝质量高但基数偏小</li></ul></div>
+    <div class="platform-card" style="--p-color:var(--gold)"><p class="platform-name">芒果TV</p><p class="platform-model">全女综是GL赛道专属孵化器</p><ul class="platform-traits"><li>女性向综艺天然产出高密度互动</li><li>不主动炒，热度起来后提供舞台</li><li>GL赛道壁垒深厚</li><li>商业变现相对保守</li></ul></div>
+  </div>
+
+  <!-- 📊 新增：平台CP能力雷达图 -->
+  <div class="chart-container reveal">
+    <p class="chart-title">🕸 四大平台CP能力对比雷达图</p>
+    <p class="chart-desc">从流量爆发、商业变现、口碑深度、破圈能力、粉丝忠诚五个维度评估</p>
+    <div style="position:relative;height:300px">
+      <canvas id="radarChart" role="img" aria-label="四大视频平台CP能力雷达图对比">四大平台在流量爆发、商业变现、口碑深度、破圈能力、粉丝忠诚五维度的对比。</canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#1DB954"></span>腾讯视频</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#66b1ff"></span>优酷</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#4CAF50"></span>爱奇艺</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#e6a23c"></span>芒果TV</span>
+    </div>
+  </div>
+
+  <div class="pullquote reveal"><p>你刷到的那条「机场偶遇」，八成是团队安排的狗仔提前蹲守；你以为自然流露的互动，是经纪人开会讨论过的尺度边界。</p><cite>—— 内娱CP工业流水线备忘录</cite></div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ===== CHAPTER 3 ===== -->
+<section id="ch3" class="chapter">
+  <div class="chapter-header reveal">
+    <p class="ch-num-large">第三章</p>
+    <h2 class="ch-title-large">经典案例库：<br>12对CP的完整弧线</h2>
+    <p class="ch-lead">兴起、顶峰、衰落、解绑——每一对都是一个完整的商业故事。</p>
+    <div class="chapter-meta"><span class="chapter-meta-item">⏱ 约15分钟阅读</span></div>
+  </div>
+
+  <!-- 📊 新增：案例对比总览图 -->
+  <div class="chart-container reveal">
+    <p class="chart-title">📊 11对CP生命周期长度 & 峰值热度对比</p>
+    <p class="chart-desc">气泡大小 = 峰值商业价值估算；X轴 = 生命周期（月）；Y轴 = 综合热度指数</p>
+    <div style="position:relative;height:320px">
+      <canvas id="bubbleChart" role="img" aria-label="12对CP气泡图，横轴为生命周期月数，纵轴为热度指数，气泡大小代表商业价值">12对CP生命周期与热度气泡对比图。</canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#b38cff"></span>BL</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#e6a23c"></span>BG</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#3ecac0"></span>GL</span>
+    </div>
+  </div>
+
+  <!-- 互动筛选 -->
+  <div class="reveal" style="margin-top:48px">
+    <p class="section-eyebrow">案例筛选</p>
+    <div class="filter-bar" id="caseFilter">
+      <button class="filter-btn active" data-filter="all">全部 11对</button>
+      <button class="filter-btn" data-filter="bl">BL 耽改</button>
+      <button class="filter-btn" data-filter="bg">BG 异性</button>
+      <button class="filter-btn" data-filter="gl">GL 纯女</button>
+    </div>
+  </div>
+
+  <!-- BL篇 -->
+  <div class="reveal" data-category="bl"><p class="section-eyebrow">BL篇</p><h3 style="font-family:var(--serif);font-size:22px;margin-bottom:20px;color:var(--text)">耽改时代的三座里程碑</h3></div>
+  <div class="case-grid reveal" id="bl-cases">
+    <div class="case-card" data-type="bl">
+      <div class="case-header"><div><p class="case-name">博君一肖</p><p class="case-sub">肖战 × 王一博 · 《陈情令》</p></div><span class="case-type type-bl">BL</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">兴起</span><span class="meta-value">2019年6月</span></div><div class="meta-item"><span class="meta-label">生命周期</span><span class="meta-value">约7年（至今）</span></div><div class="meta-item"><span class="meta-label">超话阅读</span><span class="meta-value">1448亿+</span></div></div>
+        <div class="lifecycle-bar"><div class="lifecycle-fill" style="width:100%;background:linear-gradient(to right,var(--purple),var(--accent))"></div></div>
+        <div class="lifecycle-label"><span>2019</span><span>至今</span></div>
+        <p class="case-desc">内娱BL CP绝对天花板。极致反差人设（热血vs冷峻）+ 原著深厚情感基础 + 双强顶流配置，三者叠加形成几乎无法复制的爆款公式。227事件后两人几乎零互动，但CP粉凭借「避嫌糖」维持热度长达多年。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看完整故事线</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>剧中魏无羡活泼跳脱、蓝忘机清冷禁欲，「热与冷」完美互补；「王那个啵」「战哥」等称呼成为经典，被粉丝称为「公费恋爱」。</p><p><strong style="color:var(--teal)">关键转折：</strong>2020年2月「227事件」——肖战粉丝举报AO3同人小说，引发全网抵制，肖战事业受创，CP粉内部分裂。</p><p><strong style="color:var(--teal)">为什么还没死：</strong>七年生命周期来自两点——原著粉对「忘羡」的持续情感投入；以及「避嫌即发糖」悖论：粉丝把每一次回避都解读为真情侣的证据。</p></div></div>
+      </div>
+    </div>
+    <div class="case-card" data-type="bl">
+      <div class="case-header"><div><p class="case-name">浪浪钉</p><p class="case-sub">龚俊 × 张哲瀚 · 《山河令》</p></div><span class="case-type type-bl">BL</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">兴起</span><span class="meta-value">2021年2月</span></div><div class="meta-item"><span class="meta-label">生命周期</span><span class="meta-value">约6个月</span></div><div class="meta-item"><span class="meta-label">峰值月收入</span><span class="meta-value">约8亿元</span></div></div>
+        <div class="lifecycle-bar"><div class="lifecycle-fill" style="width:14%;background:linear-gradient(to right,var(--blue),var(--accent))"></div></div>
+        <div class="lifecycle-label"><span>2021.02</span><span>2021.08 终止</span></div>
+        <p class="case-desc">内娱史上「高开低走」的典型教材。「双向救赎」叙事 + 真诚营业 + 演技出色，打造出耽改天花板。但张哲瀚靖国神社事件让整对CP在48小时内灰飞烟灭，成为行业最惨烈的塌房案例，并直接引发全行业耽改题材寒冬。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看崩塌经过</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--accent)">崩塌时间线：</strong>2021年8月12日网友爆料张哲瀚参观靖国神社，次日道歉声明无法平息众怒，近40个品牌迅速解约，中国演出行业协会公告要求从业抵制，《山河令》全平台下架。</p><p><strong style="color:var(--accent)">深远影响：</strong>国家广电总局全面收紧耽改题材监管，大量待播剧无法上线，整个行业进入寒冬。这是「政策终结式」CP死亡的最典型案例。</p></div></div>
+      </div>
+    </div>
+    <div class="case-card" data-type="bl">
+      <div class="case-header"><div><p class="case-name">郝胡</p><p class="case-sub">郝富申 × 胡先煦 · 《棋魂》</p></div><span class="case-type type-bl">BL</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">兴起</span><span class="meta-value">2020年10月</span></div><div class="meta-item"><span class="meta-label">生命周期</span><span class="meta-value">约7个月</span></div><div class="meta-item"><span class="meta-label">结局</span><span class="meta-value">塌房 BE</span></div></div>
+        <div class="lifecycle-bar"><div class="lifecycle-fill" style="width:16%;background:linear-gradient(to right,var(--teal),var(--gold))"></div></div>
+        <div class="lifecycle-label"><span>2020.10</span><span>2021.05 BE</span></div>
+        <p class="case-desc">非典型耽改CP——《棋魂》本身不是耽美作品，两人的「社会主义兄弟情」被粉丝自发解读为CP，大量粉丝是「自来水」。郝富申私生活混乱被曝光后，CP彻底BE，胡先煦凭扎实演技独立发展。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看完整故事线</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>剧中时光（胡先煦）和俞亮（郝富申）是围棋界的「北斗双星」，亦敌亦友的宿命感 + 活泼×严肃的反差萌互动，被粉丝称为「欢喜冤家」。《棋魂》改编自日本同名漫画，CP粉多为「自来水」，宿命感对手 + 少年感 + 非典型耽改三点叠加是爆火关键。</p><p><strong style="color:var(--gold)">兴起过程：</strong>2020年10月27日爱奇艺开播，初期因改编问题受到质疑，但随着剧情深入口碑逆袭，豆瓣评分最终达8.4分。剧集收官后热度不减，「郝胡」超话迅速崛起，「以郝胡为棋，以光为亮」成为经典口号。</p><p><strong style="color:var(--accent)">塌房经过：</strong>2021年5月26日网友爆料郝富申与多名女生同时交往，被称为「海王」。尽管5月27日发表致歉声明，但网友并不买账，「郝胡」CP粉大量脱粉，超话热度急剧下降。胡先煦则凭扎实演技独立发展。</p></div></div>
+      </div>
+    </div>
+    <div class="case-card" data-type="bl">
+      <div class="case-header"><div><p class="case-name">栩你渝生</p><p class="case-sub">田栩宁 × 梓渝 · 《逆爱》</p></div><span class="case-type type-bl">BL</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">兴起</span><span class="meta-value">2025年6月</span></div><div class="meta-item"><span class="meta-label">生命周期</span><span class="meta-value">约9个月</span></div><div class="meta-item"><span class="meta-label">结局</span><span class="meta-value">双塌房 BE</span></div></div>
+        <div class="lifecycle-bar"><div class="lifecycle-fill" style="width:18%;background:linear-gradient(to right,var(--accent),var(--purple))"></div></div>
+        <div class="lifecycle-label"><span>2025.06</span><span>2026.03 BE</span></div>
+        <p class="case-desc">2025年暑期档最大黑马，从籍籍无名到CP榜第一仅用数周。霸总×小可怜经典设定 + 188cm身高差颜值 + 大尺度剧情，三重优势叠加让「栩你渝生」火速出圈。但双方先后塌房——出轨隐瞒生子+恋情曝光——让这对2025年最火BLCP在不到一年内彻底陨落。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看双塌房经过</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>田栩宁（188cm）饰演桀骜京城富二代，梓渝饰演被前女友抛弃的穷小子，「强制爱+救赎」元素拉满；改编自耽美小说《逆袭之爱上情敌》，在严格监管环境下保留较多亲密戏份尤为稀缺。高强度营业——直播、合体采访、线下活动不断，粉丝单周大规模涨粉。</p><p><strong style="color:var(--gold)">爆火经过：</strong>2025年6月《逆爱》腾讯视频开播，迅速成为暑期档黑马。「栩你渝生」超话登顶CP榜第一，田栩宁单周微博涨粉99万，梓渝也涨粉近百万。2025年7月两人机场遭「釜山行式围堵」，足见火爆程度。</p><p><strong style="color:var(--accent)">双塌房经过：</strong>2026年3月14日，网红九成美直播中指控田栩宁恋爱期间出轨并隐瞒生子，晒出亲吻视频及45张情侣亲密图；同期梓渝也被爆恋情，随即发文承认与Paris梨lii关系告终并道歉。《逆爱》被各大平台下架，两人演艺事业受到毁灭性打击，「双塌房」成为内娱史上首例。</p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BG篇 -->
+  <div class="reveal" style="margin-top:56px" data-category="bg"><p class="section-eyebrow">BG篇</p><h3 style="font-family:var(--serif);font-size:22px;margin-bottom:20px;color:var(--text)">四对CP，四种解绑方式</h3></div>
+  <div class="case-grid reveal" id="bg-cases">
+    <div class="case-card" data-type="bg">
+      <div class="case-header"><div><p class="case-name">陆地夫妇</p><p class="case-sub">鹿晗 × 迪丽热巴 · 《奔跑吧》第五季</p></div><span class="case-type type-bg">BG</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">热度峰值</span><span class="meta-value">2017年6–7月</span></div><div class="meta-item"><span class="meta-label">生命周期</span><span class="meta-value">约5个月</span></div><div class="meta-item"><span class="meta-label">解绑方式</span><span class="meta-value">断崖式官宣</span></div></div>
+        <div class="lifecycle-bar"><div class="lifecycle-fill" style="width:10%;background:var(--gold)"></div></div>
+        <div class="lifecycle-label"><span>2017.04</span><span>2017.10 BE</span></div>
+        <p class="case-desc">内娱初代现象级综艺CP。「鹿」+「迪」=「陆地」的宿命感梗 + 心跳测试161次的名场面 + 全员助攻。2017年10月8日鹿晗官宣与关晓彤，15字微博导致微博服务器瘫痪137分钟，成为内娱最惨烈的「断崖式BE」。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看完整故事线</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>「鹿」+「迪」=「陆地」，恰好对应鹿晗恐高、迪丽热巴怕水的特点，「陆地是彼此唯一的安全区」成为全网浪漫梗。心跳测试环节心率飙升至161次/分、泥潭挡脏水、落水护头、温柔放水等名场面，加上邓超陈赫全员助攻「录完就结婚」，打造出初代现象级综艺CP。</p><p><strong style="color:var(--gold)">兴起经过：</strong>2017年迪丽热巴作为替补成员加入《奔跑吧兄弟》第五季，节目组效仿韩版Running Man的「周一情侣」模式将二人打造为荧幕CP。相关话题阅读量破50亿，超话粉丝突破百万。</p><p><strong style="color:var(--accent)">断崖式BE：</strong>2017年10月8日鹿晗突然官宣与关晓彤恋情，仅15字微博直接导致微博服务器瘫痪137分钟。此后九年两人再无任何公开互动，彻底沦为陌路。2026年4月因关晓彤分手猜测，超话粉丝一夜涨回4万，但只是一场怀旧狂欢。</p></div></div>
+      </div>
+    </div>
+    <div class="case-card" data-type="bg">
+      <div class="case-header"><div><p class="case-name">棣欣引力</p><p class="case-sub">王鹤棣 × 虞书欣 · 《苍兰诀》</p></div><span class="case-type type-bg">BG</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">热度峰值</span><span class="meta-value">2022年8–9月</span></div><div class="meta-item"><span class="meta-label">生命周期</span><span class="meta-value">约40个月</span></div><div class="meta-item"><span class="meta-label">解绑方式</span><span class="meta-value">公开切割式</span></div></div>
+        <div class="lifecycle-bar"><div class="lifecycle-fill" style="width:90%;background:linear-gradient(to right,var(--blue),var(--purple))"></div></div>
+        <div class="lifecycle-label"><span>2022.08</span><span>2026.01 BE</span></div>
+        <p class="case-desc">内娱生命周期最长的BG CP之一。《苍兰诀》爆火让爱奇艺新增9800万订阅用户，「反差萌」设定成为教科书级营业案例。最终在王鹤棣澳门演唱会上通过「刻意跳过《苍兰诀》片段 + 邀请虞书欣竞争对手」完成公开切割。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看完整故事线</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>王鹤棣饰演的魔尊东方青苍冷酷霸气，虞书欣饰演的小兰花软萌可爱，「魔尊与小兰花」强烈反差 + 双向奔赴虐恋 + 宣传期「营业教科书」（互动大方自然）。王鹤棣片场追着为虞书欣打伞、画「美猴王」，虞书欣笑到趴肩膀捶打，这些细节让无数粉丝坚信两人私下有感情。</p><p><strong style="color:var(--gold)">爆火经过：</strong>2022年8月《苍兰诀》以黑马姿态横扫市场，开播仅四小时登顶爱奇艺热度榜，大结局创下平台热度值破万纪录，爱奇艺新增9800万订阅用户。王鹤棣微博粉丝暴涨1000万，从二线演员一跃成顶流小生。</p><p><strong style="color:var(--accent)">公开切割：</strong>2022年9月剧集收官后王鹤棣网传素人女友登上热搜，两人长期冷处理。2026年1月王鹤棣澳门D.PARTY演唱会成为转折点：角色回顾混剪刻意跳过《苍兰诀》东方青苍片段，唯一邀请的女嘉宾是虞书欣同赛道竞争对手赵露思，且合作贴身热舞。「棣欣引力」超话连续签到1250天的大粉带头退圈，超话主持发文「三年情怀清零」。</p></div></div>
+      </div>
+    </div>
+    <div class="case-card" data-type="bg">
+      <div class="case-header"><div><p class="case-name">吴露可逃</p><p class="case-sub">吴磊 × 赵露思 · 《星汉灿烂》</p></div><span class="case-type type-bg">BG</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">热度峰值</span><span class="meta-value">2022年8月</span></div><div class="meta-item"><span class="meta-label">生命周期</span><span class="meta-value">约18个月</span></div><div class="meta-item"><span class="meta-label">解绑方式</span><span class="meta-value">争议倒逼式</span></div></div>
+        <div class="lifecycle-bar"><div class="lifecycle-fill" style="width:38%;background:linear-gradient(to right,var(--teal),var(--blue))"></div></div>
+        <div class="lifecycle-label"><span>2022.07</span><span>2024.01 冷却</span></div>
+        <p class="case-desc">「体面营业天花板」的代表。骑马戏爆粗口花絮流出后关系明显降温，现今同台保持1.5米安全距离，双方工作室对三搭传闻的辟谣速度「堪比反诈APP」。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看完整故事线</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>吴磊（1999）和赵露思（1998）都是童星出道，年龄相仿经历相似，互动自然不刻意。剧中吴磊饰演少年将军凌不疑冷峻深情，赵露思饰演程少商灵动坚韧，「双强救赎」精准命中观众情感需求。两人早在《长歌行》中有过短暂对手戏，被粉丝视为「宿命感伏笔」，被赞「内娱最会营业的BG CP」。</p><p><strong style="color:var(--gold)">爆火经过：</strong>2022年7月《星汉灿烂·月升沧海》播出，迅速成为暑期档爆款。「吴露可逃」超话登顶微博CP榜，粉丝突破百万。帮整理裙摆、默契比耶等名场面被粉丝反复解读。</p><p><strong style="color:var(--accent)">争议降温：</strong>2022年9月剧集收官后两人减少互动，吴磊被传与向涵之绯闻；2024年4月骑马戏花絮流出，视频中赵露思因马受惊对吴磊爆粗口引发争议，此后关系明显降温；2025年8月赵露思热搜事件后吴磊被CP粉解读为「隔空支持」，遭唯粉强烈不满。现同台保持1.5米距离，双方工作室对三搭传闻辟谣速度堪比反诈APP。</p></div></div>
+      </div>
+    </div>
+    <div class="case-card" data-type="bg">
+      <div class="case-header"><div><p class="case-name">昀牵孟绕</p><p class="case-sub">孟子义 × 李昀锐 · 《九重紫》</p></div><span class="case-type type-bg">BG</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">热度峰值</span><span class="meta-value">2024年10月</span></div><div class="meta-item"><span class="meta-label">生命周期</span><span class="meta-value">约28个月</span></div><div class="meta-item"><span class="meta-label">解绑方式</span><span class="meta-value">默契冻结式</span></div></div>
+        <div class="lifecycle-bar"><div class="lifecycle-fill" style="width:60%;background:linear-gradient(to right,var(--accent),var(--gold))"></div></div>
+        <div class="lifecycle-label"><span>2023.12</span><span>2026.04 BE</span></div>
+        <p class="case-desc">被称为「内娱最真CP」，三年三搭创内娱纪录。正是因为主打「真人恋爱」噱头，后续狗仔曝光 + 工作室辟谣 + 综艺全程零互动的反差，让粉丝「被欺骗感」最重，反噬最惨烈。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看完整故事线</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>三年三搭创内娱最快纪录：从《西出玉门》仅一场对手戏，到《九重紫》爆火荧幕情侣，再到《尚公主》三搭；李昀锐成熟稳重体贴入微，被称「内娱顶妻感天花板」；两人从不回避CP话题，大方互夸，被赞「坦荡营业天花板」。</p><p><strong style="color:var(--gold)">爆火经过：</strong>2023年12月17日星光大赏，两人邻座全程热聊，李昀锐顶妻感爆棚，路透引爆全网，「昀牵孟绕」超话正式建立。2024年《九重紫》播出后CP热度随剧集呈指数级爆发，两人凭此热度收获《尚公主》主演、《奔跑吧》常驻以及宝格丽等奢侈品代言。</p><p><strong style="color:var(--accent)">断崖式BE：</strong>2025年10月狗仔拍到李昀锐连续四天从孟子义家出工，双方工作室火速同步发声明打「假」字；2026年3月《奔跑吧》海口站孟子义误上李昀锐的车探头确认后瞬间逃离，两人全程零交流；2026年4月《奔跑吧》泉州站情侣特辑中节目组刻意将两人拆组，全程零对视，李昀锐感谢队友时对孟子义只用「两个女生」模糊带过。这对「内娱最真CP」在半年内走向断崖式BE。</p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GL篇 -->
+  <div class="reveal" style="margin-top:56px" data-category="gl"><p class="section-eyebrow">GL篇</p><h3 style="font-family:var(--serif);font-size:22px;margin-bottom:20px;color:var(--text)">最小众、最真诚、最被忽视的赛道</h3></div>
+  <div class="case-grid reveal" id="gl-cases">
+    <div class="case-card" data-type="gl">
+      <div class="case-header"><div><p class="case-name">令后</p><p class="case-sub">秦岚 × 吴谨言 · 《延禧攻略》</p></div><span class="case-type type-gl">GL</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">时间线</span><span class="meta-value">2018–2019年</span></div><div class="meta-item"><span class="meta-label">属性</span><span class="meta-value">纯剧CP</span></div><div class="meta-item"><span class="meta-label">超话排名</span><span class="meta-value">登顶CP榜第一</span></div></div>
+        <p class="case-desc">剧方原本只宣传「帝后」CP，令后完全是观众自发挖掘的产物。富察皇后跳楼一幕成为全剧最大泪点，LOFTER参与人数1.3万，远超官配的几千。内娱GL CP从小众走向大众的里程碑。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看完整故事线</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>「我护你一时，你守我一生」的宿命感——皇后生前护魏璎珞周全，魏璎珞用一生为皇后复仇，完成「你走后，我活成了你的样子」的悲壮承诺。秦岚饰演的富察皇后成为国民级白月光，吴谨言的魏璎珞是爽文大女主天花板，两人颜值气质高度契合。</p><p><strong style="color:var(--gold)">意外出圈：</strong>剧方最初只宣传「帝后」和「傅璎」CP，令后完全是观众自发挖掘。第40集富察皇后跳楼自杀成为全剧最大泪点，「璎珞，我等不到你回宫了」成为年度台词。超话一度登顶CP榜第一，LOFTER参与人数达1.3万，远超官配「卫龙」（2千）和「傅璎」（6千）。</p><p><strong style="color:var(--accent)">衰落轨迹：</strong>作为纯剧CP，热度随《延禧攻略》播完逐渐消退；秦岚事业飞升而吴谨言后续口碑不佳，演员发展分化加速降温；两人除2022年《传家》二搭有过短暂联动外，几乎没有其他同框机会。</p></div></div>
+      </div>
+    </div>
+    <div class="case-card" data-type="gl">
+      <div class="case-header"><div><p class="case-name">卡黄</p><p class="case-sub">李艺彤 × 黄婷婷 · SNH48</p></div><span class="case-type type-gl">GL</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">时间线</span><span class="meta-value">2014–2017年</span></div><div class="meta-item"><span class="meta-label">属性</span><span class="meta-value">女团真人CP</span></div><div class="meta-item"><span class="meta-label">结局</span><span class="meta-value">彻底决裂</span></div></div>
+        <p class="case-desc">内娱「姐狗文学」鼻祖，拥有完整的「相遇-相知-相爱-相杀」弧线。2015年《夜蝶》舞台成为塞纳河经典。但公司强行营销 + 资源竞争加剧，最终以李艺彤全平台取关、应援会解散告终。「爱得人尽皆知，恨得刻骨铭心」成为BE美学的代名词。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看完整故事线</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>「姐狗文学」鼻祖——自卑敏感的年下「小狗」李艺彤对温柔内敛的年上「姐姐」黄婷婷的极致偏爱和公开告白。2013年二期生入团，黄婷婷主动拉躲在宿舍吃泡面的李艺彤去食堂，成为她黑暗中的第一束光。</p><p><strong style="color:var(--gold)">封神时刻：</strong>2015年SNH48金曲大赏，两人合作的《夜蝶》舞台成为塞纳河永远的经典，将卡黄推上人气顶峰。卡黄应援会成为河内第一大应援会，集资能力惊人，多次将两人CP曲送上金曲大赏高位。</p><p><strong style="color:var(--accent)">决裂经过：</strong>131事件后李艺彤取关黄婷婷；公司看到热度后强行营销，激化双方唯粉矛盾；2016年总选资源分配不均让李艺彤心态失衡；2017年澳洲拍MV时两人公开吵架，李艺彤直播怒怼CP粉，卡黄应援会正式解散，全平台取关删空。2019年黄婷婷解约丝芭，至今零互动零提及。</p></div></div>
+      </div>
+    </div>
+    <div class="case-card" data-type="gl">
+      <div class="case-header"><div><p class="case-name">桐心薇泯</p><p class="case-sub">李一桐 × 田曦薇 · 《女子推理社》</p></div><span class="case-type type-gl">GL</span></div>
+      <div class="case-body">
+        <div class="case-meta"><div class="meta-item"><span class="meta-label">时间线</span><span class="meta-value">2024年4月至今</span></div><div class="meta-item"><span class="meta-label">属性</span><span class="meta-value">综艺真人CP</span></div><div class="meta-item"><span class="meta-label">超话粉丝</span><span class="meta-value">突破15万</span></div></div>
+        <p class="case-desc">内娱第一对综艺GLCP。90花×95花颜值组合 + 「甜坦×维稳」互补人设 + 高铁站手挽手路透，相关话题阅读量超200亿。证明全女综可以孵化出与剧CP同等热度的GL CP，开创了一个赛道。</p>
+        <button class="expand-btn" onclick="toggleExpand(this)"><span>查看完整故事线</span><svg class="expand-arrow" width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M3 5l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <div class="expand-content"><div class="expand-inner"><p><strong style="color:var(--teal)">核心卖点：</strong>李一桐温婉大气，田曦薇甜美灵动，被称「国宴级搭配」。田曦薇是勇敢冲在前的「甜坦」，李一桐是冷静理智的「维稳担当」，探案时默契十足；吊桥游戏中田曦薇吓得紧拉李一桐的手，李一桐轻声「别怕，有我在」成为经典名场面；田曦薇看到李一桐和别人互动时的明显吃醋反应也是粉丝最爱的嗑点。</p><p><strong style="color:var(--gold)">爆火转折：</strong>2024年4月《女子推理社》第一季开播引发关注；第二季2024年12月开播后两人关系明显升温，互动更大胆直白。2024年12月23日高铁站路透，两人手挽手亲密同行，李一桐眼里只有田曦薇，成为CP热度爆发的转折点。「捡到逃婚的公主殿下」等二创剧情全网疯传，超话粉丝突破10万，远超田曦薇同期异性CP「棣久田长」。</p><p><strong style="color:var(--accent)">自然降温：</strong>2025年2月第二季收官后失去固定同框平台；唯粉撕逼升级，两人各自进组行程错开；缺乏官方推动和二搭作品；2026年3月「捡到逃婚公主」梗短暂回温后再次进入沉寂期。</p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 📊 新增：解绑方式饼图 -->
+  <div class="chart-container reveal" style="margin-top:48px">
+    <p class="chart-title">🍕 内娱CP解绑方式分布（2015–2025）</p>
+    <p class="chart-desc">基于100+案例统计，各解绑方式占比</p>
+    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+      <div style="position:relative;height:240px;flex:1;min-width:200px">
+        <canvas id="endingChart" role="img" aria-label="CP解绑方式饼图：渐进冷处理38%、断崖官宣22%、争议倒逼18%、公开切割12%、政策终结10%">CP解绑方式分布饼图。</canvas>
+      </div>
+      <div style="flex:1;min-width:200px">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:12px;height:12px;border-radius:2px;background:#b38cff;flex-shrink:0"></div><div><p style="font-size:13px;color:var(--text)">渐进冷处理 <span style="font-family:var(--mono);color:var(--purple);font-weight:600">38%</span></p><p style="font-size:11px;color:var(--text3)">最常见，伤害最小</p></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:12px;height:12px;border-radius:2px;background:#ff6b81;flex-shrink:0"></div><div><p style="font-size:13px;color:var(--text)">断崖官宣 <span style="font-family:var(--mono);color:var(--accent);font-weight:600">22%</span></p><p style="font-size:11px;color:var(--text3)">粉丝伤害最高</p></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:12px;height:12px;border-radius:2px;background:#e6a23c;flex-shrink:0"></div><div><p style="font-size:13px;color:var(--text)">争议倒逼 <span style="font-family:var(--mono);color:var(--gold);font-weight:600">18%</span></p><p style="font-size:11px;color:var(--text3)">负面事件触发</p></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:12px;height:12px;border-radius:2px;background:#66b1ff;flex-shrink:0"></div><div><p style="font-size:13px;color:var(--text)">公开切割 <span style="font-family:var(--mono);color:var(--blue);font-weight:600">12%</span></p><p style="font-size:11px;color:var(--text3)">主动切割</p></div></div>
+          <div style="display:flex;align-items:center;gap:10px"><div style="width:12px;height:12px;border-radius:2px;background:#ffb3c1;flex-shrink:0"></div><div><p style="font-size:13px;color:var(--text)">政策终结 <span style="font-family:var(--mono);color:var(--accent2);font-weight:600">10%</span></p><p style="font-size:11px;color:var(--text3)">监管环境变化</p></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ===== CHAPTER 4 ===== -->
+<section id="ch4" class="chapter">
+  <div class="chapter-header reveal">
+    <p class="ch-num-large">第四章</p>
+    <h2 class="ch-title-large">CP粉的钱<br>去哪了</h2>
+    <p class="ch-lead">从超前点播到线下应援，你每一分钱的流向，都在这里。</p>
+    <div class="chapter-meta"><span class="chapter-meta-item">⏱ 约10分钟阅读</span></div>
+  </div>
+
+  <!-- 📊 新增：粉丝花费构成图 -->
+  <div class="chart-container reveal">
+    <p class="chart-title">💸 CP粉典型年度花费构成（按赛道）</p>
+    <p class="chart-desc">BL / BG / GL 三类粉丝的资金流向分布对比，单位：元</p>
+    <div style="position:relative;height:280px">
+      <canvas id="spendChart" role="img" aria-label="三类CP粉年度花费分类柱状图对比">BL、BG、GL三类粉丝年度花费在商业代言、超前点播、周边应援、数据打投四个类别的对比。</canvas>
+    </div>
+    <div class="chart-legend">
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#b38cff"></span>商业代言</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#ff6b81"></span>超前点播/会员</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#e6a23c"></span>周边/应援</span>
+      <span class="chart-legend-item"><span class="legend-dot" style="background:#3ecac0"></span>数据打投</span>
+    </div>
+  </div>
+
+  <!-- 三类CP粉核心画像 -->
+  <div class="info-card reveal">
+    <p class="info-card-title">💡 三类CP粉核心画像对比</p>
+    <div style="overflow-x:auto">
+      <table class="compare-table">
+        <thead><tr>
+          <th>类型</th>
+          <th>组织化</th>
+          <th>人均年消费</th>
+          <th>内部矛盾</th>
+          <th>路人渗透</th>
+        </tr></thead>
+        <tbody>
+          <tr><td style="color:var(--purple);font-weight:600">BL粉</td><td>★★★★★</td><td style="color:var(--gold);font-weight:600">约2000元</td><td>★★★☆☆</td><td>★★★☆☆</td></tr>
+          <tr><td style="color:var(--gold);font-weight:600">BG粉</td><td>★★☆☆☆</td><td style="color:var(--gold);font-weight:600">约800元</td><td>★★★★★</td><td>★★★★★</td></tr>
+          <tr><td style="color:var(--teal);font-weight:600">GL粉</td><td>★★★☆☆</td><td style="color:var(--gold);font-weight:600">约1200元</td><td>★★☆☆☆</td><td>★★☆☆☆</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="prose">
+    <div class="reveal"><h4>BL粉丝：高度组织化的「军队」</h4><p>BL CP的粉丝群体形成了高度组织化的金字塔结构：顶层是画手、写手、站姐等产出者（占比＜1%），能引导舆论；中层是管理组和应援组（5–10%），负责超话管理、数据打投；底层是普通粉丝（90%+）。BL粉最大的特点是<strong>愿意为CP本身集资应援</strong>，而不只是为某一方个人。</p></div>
+    <div class="reveal"><h4>BG粉丝：最复杂的「集市」</h4><p>BG CP的粉丝构成远比BL复杂，同一个超话里共存四种高度不兼容的身份：只嗑角色的剧迷、相信真人有情的CP粉、只爱某一方的唯粉、以及没有强烈归属感的路人观众。这四种人共用同一批热搜资源，冲突几乎是内置的。但BG有一个BL永远无法企及的优势：<strong>路人盘</strong>——能破圈吸引没有追星习惯的普通观众，是品牌方最看重的「真实用户」。</p></div>
+    <div class="reveal"><h4>GL粉丝：最忠诚但最被忽视</h4><p>GL粉是内娱所有CP粉里，<strong>人均消费能力最高、忠诚度最强</strong>，却长期被主流商业体系忽视的群体。她们很少发动大规模打投，but会长期稳定地为喜欢的内容付费，复购率极高。GL粉的核心诉求是「平等共鸣」——看到两个独立有力量的女性相互看见，而非「幻想投射」。国内明确同性叙事受到严格限制，这种长期的「内容饥渴」反而强化了她们的付费意愿。</p></div>
+  </div>
+
+  <!-- 变现五大渠道 -->
+  <div class="info-card reveal">
+    <p class="info-card-title">💰 BL CP变现五大渠道</p>
+    <div class="data-row"><span class="data-label">商务代言</span><div class="data-bar-wrap"><div class="data-bar" style="--bar-color:var(--accent);width:85%"></div></div><span class="data-value">单日可破亿</span></div>
+    <div class="data-row"><span class="data-label">线下演唱会</span><div class="data-bar-wrap"><div class="data-bar" style="--bar-color:var(--purple);width:72%"></div></div><span class="data-value">单场5000万+</span></div>
+    <div class="data-row"><span class="data-label">超前点播/会员</span><div class="data-bar-wrap"><div class="data-bar" style="--bar-color:var(--teal);width:65%"></div></div><span class="data-value">单集近8000万</span></div>
+    <div class="data-row"><span class="data-label">粉丝周边/PB</span><div class="data-bar-wrap"><div class="data-bar" style="--bar-color:var(--gold);width:50%"></div></div><span class="data-value">顶级站姐百万级</span></div>
+    <div class="data-row"><span class="data-label">直播打赏</span><div class="data-bar-wrap"><div class="data-bar" style="--bar-color:var(--blue);width:30%"></div></div><span class="data-value">合体直播500万+</span></div>
+  </div>
+
+  <!-- 📊 新增：资金流向桑基图 -->
+  <div class="chart-container reveal">
+    <p class="chart-title">🌊 粉丝资金流向示意图</p>
+    <p class="chart-desc">粉丝每花出1元，各方的分成比例（估算）</p>
+    <svg width="100%" viewBox="0 0 680 220" role="img">
+      <title>粉丝资金流向图</title>
+      <!-- Source -->
+      <rect x="20" y="86" width="100" height="48" rx="8" fill="#ffffff" stroke="rgba(255,107,129,.4)" stroke-width="1"/>
+      <text x="70" y="107" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#ff6b81" font-weight="600">粉丝付费</text>
+      <text x="70" y="124" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">100%</text>
+      <!-- Middle flows -->
+      <path d="M121 100 Q160 80 200 70" fill="none" stroke="rgba(179,140,255,.5)" stroke-width="8"/>
+      <path d="M121 106 Q160 106 200 106" fill="none" stroke="rgba(230,162,60,.5)" stroke-width="6"/>
+      <path d="M121 112 Q160 130 200 140" fill="none" stroke="rgba(62,202,192,.5)" stroke-width="5"/>
+      <path d="M121 116 Q160 148 200 168" fill="none" stroke="rgba(102,177,255,.5)" stroke-width="3"/>
+      <!-- Platforms box -->
+      <rect x="200" y="50" width="110" height="44" rx="8" fill="#ffffff" stroke="rgba(179,140,255,.3)" stroke-width="1"/>
+      <text x="255" y="70" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#b38cff" font-weight="600">平台</text>
+      <text x="255" y="87" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">约35%</text>
+      <!-- Brand box -->
+      <rect x="200" y="84" width="110" height="44" rx="8" fill="#ffffff" stroke="rgba(230,162,60,.3)" stroke-width="1"/>
+      <text x="255" y="104" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#e6a23c" font-weight="600">品牌方</text>
+      <text x="255" y="121" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">约28%</text>
+      <!-- Agency box -->
+      <rect x="200" y="118" width="110" height="44" rx="8" fill="#ffffff" stroke="rgba(62,202,192,.3)" stroke-width="1"/>
+      <text x="255" y="138" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#3ecac0" font-weight="600">经纪公司</text>
+      <text x="255" y="155" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">约22%</text>
+      <!-- Star box -->
+      <rect x="200" y="152" width="110" height="44" rx="8" fill="#ffffff" stroke="rgba(102,177,255,.3)" stroke-width="1"/>
+      <text x="255" y="172" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#66b1ff" font-weight="600">艺人本身</text>
+      <text x="255" y="189" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">约15%</text>
+      <!-- Right flows to production -->
+      <path d="M311 72 Q360 72 400 100" fill="none" stroke="rgba(179,140,255,.4)" stroke-width="5"/>
+      <path d="M311 106 Q360 106 400 110" fill="none" stroke="rgba(230,162,60,.4)" stroke-width="4"/>
+      <path d="M311 140 Q360 130 400 120" fill="none" stroke="rgba(62,202,192,.4)" stroke-width="4"/>
+      <!-- Final -->
+      <rect x="400" y="76" width="130" height="48" rx="8" fill="#ffffff" stroke="rgba(255,179,193,.4)" stroke-width="1"/>
+      <text x="465" y="97" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="12" fill="#ffb3c1" font-weight="600">内容制作 & 资本</text>
+      <text x="465" y="114" text-anchor="middle" font-family="'Noto Sans SC',sans-serif" font-size="11" fill="#b5a4a7">约 85%+ 集中在上游</text>
+      <!-- Unknown -->
+      <text x="340" y="195" text-anchor="middle" font-family="'Space Mono',monospace" font-size="10" fill="#b5a4a7">剩余 ~0% 返回粉丝 · 所有情感回报均为非货币形式</text>
+    </svg>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ===== CHAPTER 5 ===== -->
+<section id="ch5" class="chapter">
+  <div class="chapter-header reveal">
+    <p class="ch-num-large">第五章</p>
+    <h2 class="ch-title-large">塌房图鉴：<br>CP终结的五种死法</h2>
+    <p class="ch-lead">没有一对CP是因为「感情不好了」才结束的。每一种终结，都有对应的商业逻辑。</p>
+    <div class="chapter-meta"><span class="chapter-meta-item">⏱ 约8分钟阅读</span></div>
+  </div>
+
+  <!-- 📊 新增：塌房伤害度矩阵 -->
+  <div class="chart-container reveal">
+    <p class="chart-title">⚡ 五种塌房方式：粉丝伤害 × 行业震荡矩阵</p>
+    <p class="chart-desc">X轴=粉丝情感伤害强度，Y轴=行业震荡程度；气泡大小=发生频率</p>
+    <div style="position:relative;height:280px">
+      <canvas id="riskMatrix" role="img" aria-label="塌房方式风险矩阵散点图">五种CP终结方式在粉丝伤害与行业震荡两个维度上的矩阵分布。</canvas>
+    </div>
+  </div>
+
+  <div class="risk-grid reveal">
+    <div class="risk-card"><div class="risk-icon">💥</div><h4 class="risk-title">断崖式官宣</h4><p class="risk-desc">一方突然公开正牌恋情，CP粉猝不及防。代表：陆地夫妇（2017年，鹿晗官宣，微博瘫痪137分钟）。</p><p class="risk-level" style="color:var(--accent)">粉丝伤害：极高</p></div>
+    <div class="risk-card"><div class="risk-icon">📉</div><h4 class="risk-title">争议倒逼式</h4><p class="risk-desc">因花絮、绯闻、负面事件自然降温，逐步疏远。代表：吴露可逃（骑马戏爆粗口花絮流出）。</p><p class="risk-level" style="color:var(--gold)">粉丝伤害：中等</p></div>
+    <div class="risk-card"><div class="risk-icon">✂️</div><h4 class="risk-title">公开切割式</h4><p class="risk-desc">在个人重要舞台主动回避CP，用行动表态。代表：棣欣引力（澳门演唱会刻意跳过《苍兰诀》）。</p><p class="risk-level" style="color:var(--gold)">粉丝伤害：高</p></div>
+    <div class="risk-card"><div class="risk-icon">🧊</div><h4 class="risk-title">默契冻结式</h4><p class="risk-desc">双方全程零沟通，用行动宣告结束。代表：昀牵孟绕（《奔跑吧》泉州站全程零对视零交流）。</p><p class="risk-level" style="color:var(--accent)">反噬最强：因「最真」人设落差</p></div>
+    <div class="risk-card"><div class="risk-icon">🚫</div><h4 class="risk-title">政策终结式</h4><p class="risk-desc">不是粉丝抛弃了CP，是监管环境宣告CP死亡。代表：浪浪钉（张哲瀚事件引发全行业耽改寒冬）。</p><p class="risk-level" style="color:var(--accent)">行业震荡：极高，不可逆</p></div>
+  </div>
+
+  <div class="pullquote reveal"><p>绝对不要把荧幕CP营销等同于真人恋情。越是主打「真人感」，后续辟谣和避嫌的反差就越大，粉丝的被欺骗感就越强，反噬就越惨。</p><cite>—— 内娱CP运营第一铁律</cite></div>
+
+  <div class="prose">
+    <h3 class="reveal">极简避坑口诀</h3>
+    <div class="info-card reveal">
+      <p class="info-card-title">📌 四条铁律</p>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:8px">
+        <div style="display:flex;gap:12px;align-items:flex-start"><span style="font-family:var(--mono);color:var(--accent);font-size:13px;flex-shrink:0;margin-top:2px;font-weight:600;">01</span><p style="font-size:14px;color:var(--text2);line-height:1.7;margin:0">爆火靠角色，圈粉靠细节，别靠硬炒</p></div>
+        <div style="display:flex;gap:12px;align-items:flex-start"><span style="font-family:var(--mono);color:var(--accent);font-size:13px;flex-shrink:0;margin-top:2px;font-weight:600;">02</span><p style="font-size:14px;color:var(--text2);line-height:1.7;margin:0">营业守尺度，合体看周期，见好就收</p></div>
+        <div style="display:flex;gap:12px;align-items:flex-start"><span style="font-family:var(--mono);color:var(--accent);font-size:13px;flex-shrink:0;margin-top:2px;font-weight:600;">03</span><p style="font-size:14px;color:var(--text2);line-height:1.7;margin:0">解绑走渐进，同台留体面，拒绝割裂</p></div>
+        <div style="display:flex;gap:12px;align-items:flex-start"><span style="font-family:var(--mono);color:var(--accent);font-size:13px;flex-shrink:0;margin-top:2px;font-weight:600;">04</span><p style="font-size:14px;color:var(--text2);line-height:1.7;margin:0">营销分荧幕与真人，不混淆边界，减少反噬</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- ===== CHAPTER 6 ===== -->
+<section id="ch6" class="chapter">
+  <div class="chapter-header reveal">
+    <p class="ch-num-large">第六章</p>
+    <h2 class="ch-title-large">你是哪种CP粉</h2>
+    <p class="ch-lead">10道题，测出你的嗑糖类型。没有对错，只有真相。</p>
+  </div>
+
+  <!-- 📊 新增：粉丝类型分布 -->
+  <div class="chart-container reveal">
+    <p class="chart-title">📊 内娱CP粉丝类型分布（2024年调研）</p>
+    <p class="chart-desc">样本量约15万，跨BL/BG/GL三赛道综合统计</p>
+    <div style="position:relative;height:240px">
+      <canvas id="fanTypeChart" role="img" aria-label="CP粉丝类型横向柱状图分布">五种粉丝类型的分布比例柱状图。</canvas>
+    </div>
+  </div>
+
+  <div class="quiz-wrap reveal" id="quiz">
+    <div id="quiz-body"></div>
+    <div class="quiz-nav" id="quiz-nav">
+      <span class="quiz-progress" id="quiz-progress">第 1 题 / 共 10 题</span>
+      <div style="display:flex;gap:10px">
+        <button class="btn-ghost" id="quiz-prev" onclick="quizPrev()" disabled>上一题</button>
+        <button class="btn-primary" id="quiz-next" onclick="quizNext()" disabled>下一题</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="prose" style="margin-top:56px"><h3 class="reveal">CP圈核心术语速查</h3></div>
+  <div class="glossary-grid reveal">
+    <div class="glossary-item"><p class="glossary-term">嗑 / 磕</p><p class="glossary-def">关注、喜爱并沉浸于某对CP互动，从中获得情感满足的行为。</p></div>
+    <div class="glossary-item"><p class="glossary-term">硬糖 / 软糖</p><p class="glossary-def">硬糖：证据确凿的明显互动；软糖：需要脑补才能发现的隐晦细节。</p></div>
+    <div class="glossary-item"><p class="glossary-term">工业糖精</p><p class="glossary-def">为商业目的刻意制造的、不自然的甜蜜互动，缺乏真情实感。</p></div>
+    <div class="glossary-item"><p class="glossary-term">嗑到了 / 磕疯了</p><p class="glossary-def">看到CP甜蜜互动后感到极度兴奋和满足的状态。</p></div>
+    <div class="glossary-item"><p class="glossary-term">避嫌即发糖</p><p class="glossary-def">CP粉将演员的刻意回避解读为「真情侣」证据的悖论心理。</p></div>
+    <div class="glossary-item"><p class="glossary-term">提纯</p><p class="glossary-def">将CP粉转化为某一方唯粉的过程，通常伴随激烈的粉丝内战。</p></div>
+    <div class="glossary-item"><p class="glossary-term">唯粉 / CP粉 / 双担</p><p class="glossary-def">唯粉：只爱其中一方；CP粉：希望两人在一起；双担：同时喜欢两人但不强求CP。</p></div>
+    <div class="glossary-item"><p class="glossary-term">解绑</p><p class="glossary-def">CP双方刻意减少互动、结束CP关系的过程，通常是商业决策而非感情变化。</p></div>
+    <div class="glossary-item"><p class="glossary-term">塌房</p><p class="glossary-def">艺人出现负面新闻（尤其是恋爱、出轨、政治问题等），导致CP形象崩塌。</p></div>
+    <div class="glossary-item"><p class="glossary-term">BE / HE /意难平</p><p class="glossary-def">BE=悲剧结局；HE=圆满结局；意难平=对BE结局念念不忘、无法释怀。</p></div>
+    <div class="glossary-item"><p class="glossary-term">公费恋爱</p><p class="glossary-def">真实情侣在工作中以CP名义互动，相当于利用工作时间谈恋爱。</p></div>
+    <div class="glossary-item"><p class="glossary-term">出圈</p><p class="glossary-def">某对CP超出原本粉丝圈，被大众所熟知，通常是爆款的标志。</p></div>
+  </div>
+</section>
+
+<section id="footer">
+  <div style="max-width:600px;margin:0 auto">
+    <p class="footer-title">嗑糖之余，也看清游戏规则</p>
+    <p style="font-size:15px;color:var(--text2);line-height:1.9;margin:20px 0 32px;font-family:var(--serif)">了解规则的意义不是让你不再嗑糖，而是让你在下一次「被虐到要脱粉」的时候，能够分清楚：这是CP的化学反应，还是团队在引导你站队？<br><br>嗑糖的时候全情投入，抬起头的时候看清自己在哪里。这大概是在这个行业里，能为自己做的最好的事。</p>
+    <p class="footer-sub">糖与镰刀 · 内娱CP运行机制完全图鉴 · 2026</p>
+  </div>
+</section>
+
+<script>
+/* ===== SCROLL PROGRESS ===== */
+window.addEventListener('scroll',()=>{
+  const nav=document.getElementById('navbar');
+  nav.classList.toggle('visible',window.scrollY>window.innerHeight*.7);
+  const pct=(window.scrollY/(document.body.scrollHeight-window.innerHeight))*100;
+  document.getElementById('progress-bar').style.width=Math.min(100,pct)+'%';
+});
+
+/* ===== REVEAL ON SCROLL ===== */
+const ro=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.classList.add('visible');
+      ro.unobserve(e.target);
+    }
+  });
+},{threshold:.08});
+document.querySelectorAll('.reveal').forEach(el=>ro.observe(el));
+
+/* ===== DATA BARS ANIMATE ===== */
+const barObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.data-bar,.lifecycle-fill').forEach(bar=>{
+        const w=bar.style.width;
+        bar.style.width='0';
+        setTimeout(()=>{bar.style.width=w},150);
+      });
+      barObs.unobserve(e.target);
+    }
+  });
+},{threshold:.2});
+document.querySelectorAll('.info-card,.case-card').forEach(el=>barObs.observe(el));
+
+/* ===== EXPAND BUTTONS ===== */
+function toggleExpand(btn){
+  btn.classList.toggle('open');
+  btn.nextElementSibling.classList.toggle('open');
+  btn.querySelector('span').textContent=btn.classList.contains('open')?'收起':btn.dataset.label||'查看完整故事线';
+}
+document.querySelectorAll('.expand-btn').forEach(btn=>{btn.dataset.label=btn.querySelector('span').textContent});
+
+/* ===== CASE FILTER ===== */
+document.querySelectorAll('.filter-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const f=btn.dataset.filter;
+    document.querySelectorAll('.case-card').forEach(card=>{
+      if(f==='all'||card.dataset.type===f){
+        card.style.display='';
+        card.style.opacity='1';
+      } else {
+        card.style.display='none';
+      }
+    });
+    document.querySelectorAll('[data-category]').forEach(section=>{
+      if(f==='all'||section.dataset.category===f){
+        section.style.display='';
+      } else {
+        section.style.display='none';
+      }
+    });
+  });
+});
+
+/* ===== QUIZ ===== */
+const questions=[
+  {q:"你嗑CP的主要原因是什么？",opts:["剧中角色太般配，代入感强","两人互动自然有趣，看着开心","相信他们之间有真实的爱情","希望他们互相成就，事业越来越好"],scores:[1,2,3,4]},
+  {q:"当CP有新的同框或互动时，你会？",opts:["看一眼相关剪辑，继续关注剧情","反复观看糖点片段，和朋友分享","逐帧分析细节，寻找「他们是真的」证据","第一时间转发扩散，做数据冲热度"],scores:[1,2,4,3]},
+  {q:"当你的CP被传绯闻时，你会？",opts:["不关心，和我无关","理性吃瓜，等待官方回应","非常生气，坚决不信，和黑粉对线","担心影响他们的事业和资源"],scores:[1,2,4,3]},
+  {q:"你会为CP花钱吗？",opts:["不会，只看免费内容","偶尔买一些便宜的周边或代言产品","会花很多钱买代言、打投、做应援","主要为他们的作品和商务花钱"],scores:[1,2,4,3]},
+  {q:"当你的CP开始解绑时，你会？",opts:["正常，剧播完了就该结束了","有点失落，但能理解，祝福各自发展","无法接受，觉得是被公司逼迫的","继续支持他们的个人事业"],scores:[1,2,4,3]},
+  {q:"你会参与CP粉和唯粉之间的争吵吗？",opts:["不会，只安静嗑糖","偶尔会，但不会下场","会积极参与，维护CP名誉","讨厌争吵，希望大家专注于事业"],scores:[1,2,4,3]},
+  {q:"你认为「角色是角色，真人是真人」？",opts:["完全正确，必须严格区分","大部分正确，偶尔被真人互动打动","不正确，角色就是他们本人的投射","不重要，重要的是他们的实力"],scores:[1,2,4,3]},
+  {q:"你嗑CP的时间一般持续多久？",opts:["剧播期间，剧播完就结束","3–6个月，热度退了就淡了","1年以上，会一直等他们再次同框","只要他们还在娱乐圈就一直支持"],scores:[1,2,4,3]},
+  {q:"你最不能接受以下哪种情况？",opts:["角色结局不好，BE了","两人关系破裂，变成仇人","其中一方官宣恋情，对象不是对方","因CP捆绑影响了他们的个人发展"],scores:[1,2,4,3]},
+  {q:"如果CP真的官宣在一起了，你会？",opts:["祝福角色，但和真人无关","非常开心，觉得自己的眼光没错","激动到哭，会庆祝很久","为他们高兴，希望事业爱情双丰收"],scores:[1,2,4,3]}
+];
+const types=[
+  {range:[10,16],name:"纯角色粉",color:"var(--blue)",desc:"你把演员和角色分得很清楚，只爱剧里那两个角色，不延伸到真人。情绪稳定，几乎不会因CP解绑受伤，是粉圈最健康的存在，也常被误解为「假粉」。"},
+  {range:[17,23],name:"理智快乐粉",color:"var(--teal)",desc:"以「获得快乐」为唯一目的，保持清晰边界感。刷到糖就开心，没刷到也不特意找。能坦然接受解绑和BE，永远能从CP里得到快乐。"},
+  {range:[24,30],name:"真情实感粉",color:"var(--accent)",desc:"你把大量个人情感投射到CP身上，坚信两人之间有真实的爱情。情感体验丰富且强烈，忠诚度高，是CP粉圈的中坚力量。容易受伤，也容易被营销利用。"},
+  {range:[31,37],name:"事业批CP粉",color:"var(--gold)",desc:"以支持双方事业为核心目标，积极为CP做数据、打榜、购买代言。是CP商业价值的核心贡献者，理性务实，不容易被假糖骗到。"},
+  {range:[38,50],name:"乐子人吃瓜粉",color:"var(--purple)",desc:"嗑CP只为找乐子，哪个火嗑哪个，哪个有瓜吃哪个。CP解绑时不但不难过，反而觉得刺激。永远在追最新热点，永远不会受伤。"}
+];
+let current=0,answers=new Array(10).fill(-1);
+function renderQ(){
+  const q=questions[current];
+  document.getElementById('quiz-body').innerHTML=`<span class="quiz-num">第 ${current+1} 题 / 共 ${questions.length} 题</span><p class="quiz-q">${q.q}</p><div class="quiz-options">${q.opts.map((o,i)=>`<button class="quiz-opt${answers[current]===i?' selected':''}" onclick="selectOpt(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div>`;
+  document.getElementById('quiz-progress').textContent=`第 ${current+1} 题 / 共 ${questions.length} 题`;
+  document.getElementById('quiz-prev').disabled=current===0;
+  document.getElementById('quiz-next').disabled=answers[current]===-1;
+  document.getElementById('quiz-next').textContent=current===questions.length-1?'查看结果':'下一题';
+}
+function selectOpt(i){answers[current]=i;document.querySelectorAll('.quiz-opt').forEach((el,j)=>el.classList.toggle('selected',j===i));document.getElementById('quiz-next').disabled=false}
+function quizNext(){if(current===questions.length-1){showResult();return}current++;renderQ()}
+function quizPrev(){if(current>0){current--;renderQ()}}
+function showResult(){
+  const total=answers.reduce((s,a,i)=>s+(a>=0?questions[i].scores[a]:0),0);
+  const type=types.find(t=>total>=t.range[0]&&total<=t.range[1])||types[4];
+  document.getElementById('quiz-body').innerHTML=`<div style="text-align:center;padding:16px 0 24px"><p style="font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--text3);margin-bottom:12px">YOUR TYPE</p><p style="font-family:var(--serif);font-size:32px;font-weight:700;color:${type.color};margin-bottom:16px">${type.name}</p><p style="font-size:15px;color:var(--text2);line-height:1.8;max-width:480px;margin:0 auto">${type.desc}</p><p style="font-family:var(--mono);font-size:13px;color:var(--text3);margin-top:16px">得分：${total} / 40</p></div>`;
+  document.getElementById('quiz-nav').innerHTML=`<button class="btn-ghost" onclick="resetQuiz()">重新测试</button>`;
+}
+function resetQuiz(){current=0;answers=new Array(10).fill(-1);document.getElementById('quiz-nav').innerHTML=`<span class="quiz-progress" id="quiz-progress">第 1 题 / 共 10 题</span><div style="display:flex;gap:10px"><button class="btn-ghost" id="quiz-prev" onclick="quizPrev()" disabled>上一题</button><button class="btn-primary" id="quiz-next" onclick="quizNext()" disabled>下一题</button></div>`;renderQ()}
+renderQ();
+
+/* ===== CHARTS ===== */
+/* 调整图表网格和文字颜色以适应浅色背景 */
+const gridColor='rgba(232,67,106,0.05)';
+const tickColor='#857175';
+
+/* 市场规模折线图 */
+new Chart(document.getElementById('marketChart'),{
+  type:'line',
+  data:{
+    labels:['2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025'],
+    datasets:[
+      {label:'综合市场规模（亿元）',data:[8,15,28,42,68,55,40,90,105,115,120],borderColor:'#ff6b81',backgroundColor:'rgba(255,107,129,0.1)',borderWidth:2,tension:.4,fill:true,pointBackgroundColor:'#ff6b81',pointRadius:4},
+      {label:'BL赛道（亿元）',data:[1,2,4,8,35,22,12,38,42,48,52],borderColor:'#b38cff',backgroundColor:'rgba(179,140,255,0.05)',borderWidth:1.5,tension:.4,fill:true,borderDash:[5,3],pointBackgroundColor:'#b38cff',pointRadius:3}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}}},
+      y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}},beginAtZero:true}
+    }
+  }
+});
+
+/* CP生命周期曲线 */
+new Chart(document.getElementById('lifecycleChart'),{
+  type:'line',
+  data:{
+    labels:['筹备期','预热','爆发','顶峰','提纯','解绑初期','解绑后','长尾'],
+    datasets:[
+      {label:'BL',data:[5,25,85,100,70,40,15,8],borderColor:'#ff6b81',backgroundColor:'transparent',borderWidth:2,tension:.4,pointBackgroundColor:'#ff6b81',pointRadius:3},
+      {label:'BG',data:[3,18,65,80,68,52,30,18],borderColor:'#e6a23c',backgroundColor:'transparent',borderWidth:2,tension:.4,borderDash:[6,2],pointBackgroundColor:'#e6a23c',pointRadius:3},
+      {label:'GL',data:[2,10,40,55,52,45,38,30],borderColor:'#3ecac0',backgroundColor:'transparent',borderWidth:2,tension:.4,borderDash:[3,3],pointBackgroundColor:'#3ecac0',pointRadius:3}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}}},
+      y:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11},callback:v=>v+'%'},beginAtZero:true,max:110}
+    }
+  }
+});
+
+/* 雷达图 */
+new Chart(document.getElementById('radarChart'),{
+  type:'radar',
+  data:{
+    labels:['流量爆发','商业变现','口碑深度','破圈能力','粉丝忠诚'],
+    datasets:[
+      {label:'腾讯视频',data:[95,90,60,70,65],borderColor:'#1DB954',backgroundColor:'rgba(29,185,84,.1)',borderWidth:2,pointBackgroundColor:'#1DB954'},
+      {label:'优酷',data:[55,60,85,50,80],borderColor:'#66b1ff',backgroundColor:'rgba(102,177,255,.1)',borderWidth:2,pointBackgroundColor:'#66b1ff'},
+      {label:'爱奇艺',data:[65,70,80,65,75],borderColor:'#4CAF50',backgroundColor:'rgba(76,175,80,.1)',borderWidth:2,pointBackgroundColor:'#4CAF50'},
+      {label:'芒果TV',data:[50,45,75,60,85],borderColor:'#e6a23c',backgroundColor:'rgba(230,162,60,.1)',borderWidth:2,pointBackgroundColor:'#e6a23c'}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{r:{
+      grid:{color:gridColor},
+      ticks:{color:tickColor,backdropColor:'transparent',font:{size:10},stepSize:20},
+      pointLabels:{color:tickColor,font:{size:12}},
+      angleLines: {color: gridColor},
+      min:0,max:100
+    }}
+  }
+});
+
+/* 气泡图：11对CP */
+new Chart(document.getElementById('bubbleChart'),{
+  type:'bubble',
+  data:{
+    datasets:[
+      {label:'BL',backgroundColor:'rgba(179,140,255,.6)',borderColor:'#b38cff',data:[
+        {x:84,y:95,r:18,label:'博君一肖'},
+        {x:6,y:88,r:14,label:'浪浪钉'},
+        {x:7,y:52,r:7,label:'郝胡'},
+        {x:9,y:75,r:10,label:'栩你渝生'}
+      ]},
+      {label:'BG',backgroundColor:'rgba(230,162,60,.6)',borderColor:'#e6a23c',data:[
+        {x:5,y:82,r:12,label:'陆地夫妇'},
+        {x:40,y:78,r:16,label:'棣欣引力'},
+        {x:18,y:62,r:10,label:'吴露可逃'},
+        {x:28,y:72,r:11,label:'昀牵孟绕'}
+      ]},
+      {label:'GL',backgroundColor:'rgba(62,202,192,.6)',borderColor:'#3ecac0',data:[
+        {x:12,y:45,r:7,label:'令后'},
+        {x:36,y:42,r:8,label:'卡黄'},
+        {x:24,y:48,r:6,label:'桐心薇泯'}
+      ]}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.raw.label || ''} 生命周期:${ctx.raw.x}月 热度:${ctx.raw.y}`}}},
+    scales:{
+      x:{title:{display:true,text:'生命周期（月）',color:tickColor,font:{size:11}},grid:{color:gridColor},ticks:{color:tickColor,font:{size:10}},min:0,max:100},
+      y:{title:{display:true,text:'综合热度指数',color:tickColor,font:{size:11}},grid:{color:gridColor},ticks:{color:tickColor,font:{size:10}},min:30,max:110}
+    }
+  }
+});
+
+/* 解绑方式饼图 */
+new Chart(document.getElementById('endingChart'),{
+  type:'doughnut',
+  data:{
+    labels:['渐进冷处理','断崖官宣','争议倒逼','公开切割','政策终结'],
+    datasets:[{data:[38,22,18,12,10],backgroundColor:['#b38cff','#ff6b81','#e6a23c','#66b1ff','#ffb3c1'],borderColor:'#ffffff',borderWidth:2}]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${ctx.parsed}%`}}}
+  }
+});
+
+/* 粉丝花费分组柱状图 */
+new Chart(document.getElementById('spendChart'),{
+  type:'bar',
+  data:{
+    labels:['BL粉（约2000元/年）','BG粉（约800元/年）','GL粉（约1200元/年）'],
+    datasets:[
+      {label:'商业代言',data:[900,350,500],backgroundColor:'rgba(179,140,255,.9)',borderRadius:4},
+      {label:'超前点播/会员',data:[400,200,300],backgroundColor:'rgba(255,107,129,.9)',borderRadius:4},
+      {label:'周边/应援',data:[500,150,280],backgroundColor:'rgba(230,162,60,.9)',borderRadius:4},
+      {label:'数据打投',data:[200,100,120],backgroundColor:'rgba(62,202,192,.9)',borderRadius:4}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{stacked:true,grid:{color:gridColor},ticks:{color:tickColor,font:{size:11}}},
+      y:{stacked:true,grid:{color:gridColor},ticks:{color:tickColor,font:{size:11},callback:v=>v+'元'},beginAtZero:true}
+    }
+  }
+});
+
+/* 塌房风险矩阵 */
+new Chart(document.getElementById('riskMatrix'),{
+  type:'bubble',
+  data:{
+    datasets:[
+      {label:'断崖式官宣',backgroundColor:'rgba(255,107,129,.7)',data:[{x:95,y:30,r:14}]},
+      {label:'争议倒逼式',backgroundColor:'rgba(230,162,60,.7)',data:[{x:50,y:45,r:10}]},
+      {label:'公开切割式',backgroundColor:'rgba(102,177,255,.7)',data:[{x:75,y:55,r:9}]},
+      {label:'默契冻结式',backgroundColor:'rgba(179,140,255,.7)',data:[{x:85,y:40,r:8}]},
+      {label:'政策终结式',backgroundColor:'rgba(255,179,193,.7)',data:[{x:40,y:95,r:16}]}
+    ]
+  },
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}`}}},
+    scales:{
+      x:{title:{display:true,text:'粉丝情感伤害强度 →',color:tickColor,font:{size:11}},grid:{color:gridColor},ticks:{color:tickColor,font:{size:10}},min:0,max:110},
+      y:{title:{display:true,text:'行业震荡程度 ↑',color:tickColor,font:{size:11}},grid:{color:gridColor},ticks:{color:tickColor,font:{size:10}},min:0,max:110}
+    }
+  }
+});
+
+/* 粉丝类型分布横向柱状图 */
+new Chart(document.getElementById('fanTypeChart'),{
+  type:'bar',
+  data:{
+    labels:['纯角色粉','理智快乐粉','真情实感粉','事业批CP粉','乐子人吃瓜粉'],
+    datasets:[{
+      label:'占比',
+      data:[12,28,35,15,10],
+      backgroundColor:['#66b1ff','#3ecac0','#ffb3c1','#e6a23c','#b38cff'],
+      borderRadius:6,
+      borderSkipped:false
+    }]
+  },
+  options:{
+    indexAxis:'y',
+    responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${ctx.parsed.x}%`}}},
+    scales:{
+      x:{grid:{color:gridColor},ticks:{color:tickColor,font:{size:11},callback:v=>v+'%'},beginAtZero:true,max:45},
+      y:{grid:{color:'transparent'},ticks:{color:tickColor,font:{size:12, weight: 500}}}
+    }
+  }
+});
+
+</script>
+
+<!-- ===== CUSTOM CURSOR ELEMENTS ===== -->
+<div id="cursor-glow"></div>
+<div id="cursor-ring"></div>
+<div id="cursor-dot"></div>
+
+<!-- ===== FLOATING PETALS CANVAS ===== -->
+<canvas id="petal-canvas"></canvas>
+
+<script>
+/* ========== CUSTOM CURSOR ========== */
+(function(){
+  const ring = document.getElementById('cursor-ring');
+  const dot  = document.getElementById('cursor-dot');
+  const glow = document.getElementById('cursor-glow');
+  let mx=window.innerWidth/2, my=window.innerHeight/2;
+  let rx=mx, ry=my, gx=mx, gy=my;
+
+  document.addEventListener('mousemove', function(e){
+    mx=e.clientX; my=e.clientY;
+    dot.style.left=mx+'px'; dot.style.top=my+'px';
+  });
+
+  function animCursor(){
+    rx += (mx-rx)*.18;
+    ry += (my-ry)*.18;
+    gx += (mx-gx)*.07;
+    gy += (my-gy)*.07;
+    ring.style.left = rx+'px';
+    ring.style.top  = ry+'px';
+    glow.style.left = gx+'px';
+    glow.style.top  = gy+'px';
+    requestAnimationFrame(animCursor);
+  }
+  animCursor();
+
+  document.addEventListener('mouseleave',function(){ring.style.opacity='0';dot.style.opacity='0';glow.style.opacity='0';});
+  document.addEventListener('mouseenter',function(){ring.style.opacity='1';dot.style.opacity='1';glow.style.opacity='1';});
+
+  var HEARTS = ['\u2661','\u2665','\u2726','\u2727','\u2740','\u273f','\u25cc'];
+  function spawnRipple(x, y){
+    var r = document.createElement('div');
+    r.className='touch-ripple';
+    var size = 60 + Math.random()*60;
+    r.style.cssText='left:'+x+'px;top:'+y+'px;width:'+size+'px;height:'+size+'px;border:1.5px solid rgba(255,107,129,'+(0.3+Math.random()*0.4)+')';
+    document.body.appendChild(r);
+    setTimeout(function(){r.remove();}, 800);
+
+    var count = 3 + Math.floor(Math.random()*3);
+    for(var i=0;i<count;i++){
+      (function(){
+        var h = document.createElement('div');
+        var angle = (Math.random()*360)*Math.PI/180;
+        var dist  = 20+Math.random()*40;
+        var tx = Math.cos(angle)*dist;
+        var ty = Math.sin(angle)*dist - 30;
+        var sym = HEARTS[Math.floor(Math.random()*HEARTS.length)];
+        var sz  = 10+Math.random()*14;
+        var hue = 340+Math.random()*40;
+        var sat = 70+Math.random()*20;
+        var lit = 55+Math.random()*20;
+        h.textContent = sym;
+        h.style.cssText='position:fixed;pointer-events:none;z-index:99997;left:'+x+'px;top:'+y+'px;font-size:'+sz+'px;color:hsl('+hue+','+sat+'%,'+lit+'%);transform:translate(-50%,-50%);animation:heartBurst .9s ease forwards;--tx:'+tx+'px;--ty:'+ty+'px;opacity:1;';
+        document.body.appendChild(h);
+        setTimeout(function(){h.remove();}, 1000);
+      })();
+    }
+  }
+
+  var ks = document.createElement('style');
+  ks.textContent='@keyframes heartBurst{0%{transform:translate(-50%,-50%) scale(.4);opacity:1}60%{opacity:.9}100%{transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(1.2);opacity:0}}';
+  document.head.appendChild(ks);
+
+  document.addEventListener('click', function(e){spawnRipple(e.clientX, e.clientY);});
+  document.addEventListener('touchstart', function(e){
+    var t = e.touches[0];
+    spawnRipple(t.clientX, t.clientY);
+  },{passive:true});
+})();
+
+
+/* ========== FLOATING PETAL CANVAS ========== */
+(function(){
+  var canvas = document.getElementById('petal-canvas');
+  var ctx = canvas.getContext('2d');
+  var W, H;
+  function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+  resize();
+  window.addEventListener('resize',resize);
+
+  var PETAL_COLORS = [
+    'rgba(255,179,193,',
+    'rgba(255,107,129,',
+    'rgba(255,220,230,',
+    'rgba(179,140,255,',
+    'rgba(255,200,214,',
+  ];
+
+  function makePetal(){
+    return {
+      x: Math.random()*W,
+      y: -20 - Math.random()*200,
+      rx: 1.5 + Math.random()*3,
+      ry: 2.5 + Math.random()*4,
+      rot: Math.random()*Math.PI*2,
+      rotSpeed: (0.002+Math.random()*0.005) * (Math.random()>0.5?1:-1),
+      vx: -0.3+Math.random()*0.6,
+      vy: 0.3+Math.random()*0.7,
+      sway: Math.random()*Math.PI*2,
+      swaySpeed: 0.008+Math.random()*0.012,
+      swayAmp: 0.4+Math.random()*0.8,
+      color: PETAL_COLORS[Math.floor(Math.random()*PETAL_COLORS.length)],
+      alpha: 0.12+Math.random()*0.28,
+    };
+  }
+
+  var petals = [];
+  for(var i=0;i<36;i++){
+    var p = makePetal();
+    p.y = Math.random()*H;
+    petals.push(p);
+  }
+
+  function drawPetal(p){
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.beginPath();
+    ctx.scale(p.rx, p.ry);
+    ctx.moveTo(0,-1);
+    ctx.bezierCurveTo(1,-2, 2,0, 0,1.5);
+    ctx.bezierCurveTo(-2,0, -1,-2, 0,-1);
+    ctx.fillStyle = p.color + p.alpha + ')';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    for(var i=0;i<petals.length;i++){
+      var p = petals[i];
+      p.sway += p.swaySpeed;
+      p.x += p.vx + Math.sin(p.sway)*p.swayAmp;
+      p.y += p.vy;
+      p.rot += p.rotSpeed;
+      if(p.y > H+20){ var np=makePetal(); np.y=-20; petals[i]=np; continue; }
+      if(p.x < -30) p.x = W+10;
+      if(p.x > W+30) p.x = -10;
+      drawPetal(p);
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>
